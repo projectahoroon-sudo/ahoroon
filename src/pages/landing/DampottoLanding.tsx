@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../../lib/firebase';
 import { initMetaPixel, trackPixel } from '../../lib/metaPixel';
+import { DELIVERY_FEES, DELIVERY_AREA_LABEL, type DeliveryArea } from '../../lib/delivery';
 import { Phone, MessageCircle, Minus, Plus, ShieldCheck, Truck, Leaf, Sun, Flame, Snowflake, Hand, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 
 /* ------------------------------------------------------------------
@@ -15,8 +16,8 @@ const PRODUCT = {
   jarPrice: 1100,                    // ৳ per 250 g jar (owner, Dec 2026)
   maxJars: 10,
 };
-// Delivery charge in ৳ by area. null = not decided yet → the page says it will be confirmed by phone.
-const DELIVERY: Record<'dhaka' | 'outside', number | null> = { dhaka: null, outside: null };
+// Delivery charge in ৳ by area (shared with the shop checkout). null = not decided → "confirmed by phone".
+const DELIVERY: Record<DeliveryArea, number | null> = DELIVERY_FEES;
 const PHONE_DISPLAY = '০১৭৯৬-৩৬১০২৪';
 const PHONE_TEL = '+8801796361024';
 const WHATSAPP = 'https://wa.me/8801796361024?text=' + encodeURIComponent('আসসালামু আলাইকুম, দাম্পত্য আচার সম্পর্কে জানতে চাই।');
@@ -25,7 +26,7 @@ const IMG = '/lp/dampotto';
 const bn = (n: number) => n.toLocaleString('bn-BD');
 const taka = (n: number) => '৳' + bn(n);
 
-type Area = 'dhaka' | 'outside';
+type Area = DeliveryArea;
 
 export default function DampottoLanding() {
   const [jars, setJars] = useState(1);
@@ -82,6 +83,7 @@ export default function DampottoLanding() {
           cartQuantity: (jars * PRODUCT.jarGrams) / 1000,
           image: `${IMG}/jar-1-480.webp`,
           selectedSize: `${bn(PRODUCT.jarGrams)} গ্রাম জার × ${bn(jars)}`,
+          variant: `${PRODUCT.jarGrams}g jar x ${jars}`,
         }],
         subtotal,
         deliveryCharge: delivery ?? 0,
@@ -92,7 +94,7 @@ export default function DampottoLanding() {
           address: address.trim(),
           email: '',
         },
-        deliveryArea: area === 'dhaka' ? 'ঢাকা সিটির ভেতরে' : 'ঢাকার বাইরে',
+        deliveryArea: DELIVERY_AREA_LABEL[area],
         notes: note.trim(),
         paymentMethod: 'Cash on Delivery',
         source: 'landing',
@@ -343,7 +345,7 @@ export default function DampottoLanding() {
                 <fieldset className="grid gap-2">
                   <legend className="text-sm font-semibold mb-1.5">ডেলিভারি এলাকা</legend>
                   <div className="grid grid-cols-2 gap-3">
-                    {([['dhaka', 'ঢাকা সিটির ভেতরে'], ['outside', 'ঢাকার বাইরে']] as [Area, string][]).map(([val, label]) => (
+                    {(Object.keys(DELIVERY_AREA_LABEL) as Area[]).map(val => [val, DELIVERY_AREA_LABEL[val] + (DELIVERY[val] !== null ? ` · ${taka(DELIVERY[val] as number)}` : '')] as [Area, string]).map(([val, label]) => (
                       <label key={val} className={`h-12 px-4 rounded-xl border flex items-center gap-2 cursor-pointer transition ${area === val ? 'border-[#3E5A1E] bg-[#3E5A1E]/5 ring-1 ring-[#3E5A1E]' : 'border-[#2A2A1C]/20 hover:border-[#2A2A1C]/40'}`}>
                         <input type="radio" name="area" value={val} checked={area === val} onChange={() => setArea(val)} className="accent-[#3E5A1E]" />
                         <span className="text-sm font-medium">{label}</span>
