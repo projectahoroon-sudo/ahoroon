@@ -1,17 +1,77 @@
-@import url('https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Outfit:wght@300;400;500;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&family=Galada&family=Anek+Bangla:wght@100..800&family=Hind+Siliguri:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@500;600;700&display=swap');
 @import "tailwindcss";
 
+/*
+  আহরোণ brand theme — "মাটির খাঁটি ভাব, আধুনিক উপস্থাপন"
+  Brand green comes from the logo (#0B6335); bee amber from the logo's bee.
+  The emerald / teal / green / slate / gray scales are re-mapped to the brand so
+  every existing component picks up the new look without touching its logic.
+*/
 @theme {
-  --font-sans: "Hind Siliguri", "Outfit", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Anek Bangla", "Cormorant Garamond", serif;
-  --font-serif: "Libre Baskerville", serif;
-  --font-logo: "Galada", cursive;
+  --font-sans: "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Anek Bangla", "Hind Siliguri", sans-serif;
+  --font-serif: "Noto Serif Bengali", "Hind Siliguri", serif;
+  --font-heritage: "Noto Serif Bengali", "Anek Bangla", serif;
+  --font-logo: "Anek Bangla", sans-serif;
 
-  --color-primary: #5A5A40; /* Leaf Green / Olive */
-  --color-accent-deep: #2D2D1B; /* Deep Forest */
-  --color-secondary: #B45309; /* Terracotta / Brick */
-  --color-surface: #FBFBF8; /* Warm Paper */
+  --font-weight-black: 700;
+  --font-weight-extrabold: 700;
+
+  --color-primary: #0B6335;      /* logo green */
+  --color-primary-deep: #073F22;
+  --color-accent-deep: #1D2A20;  /* ink */
+  --color-secondary: #B8620F;    /* turmeric-terracotta */
+  --color-honey: #E9A23B;        /* bee amber */
+  --color-surface: #FAF6EE;      /* cream paper */
+  --color-sand: #F2EADB;
   --color-card: #FFFFFF;
+
+  --color-emerald-50: #EEF6F0;
+  --color-emerald-100: #D7EBDD;
+  --color-emerald-200: #B0D6BC;
+  --color-emerald-300: #7FBA93;
+  --color-emerald-400: #4C9B69;
+  --color-emerald-500: #1E7E49;
+  --color-emerald-600: #0B6335;
+  --color-emerald-700: #09552D;
+  --color-emerald-800: #084526;
+  --color-emerald-900: #07361F;
+  --color-emerald-950: #042314;
+
+  --color-teal-50: #EEF6F0;
+  --color-teal-100: #D7EBDD;
+  --color-teal-200: #B0D6BC;
+  --color-teal-300: #7FBA93;
+  --color-teal-400: #4C9B69;
+  --color-teal-500: #1E7E49;
+  --color-teal-600: #0B6335;
+  --color-teal-700: #09552D;
+  --color-teal-800: #084526;
+  --color-teal-900: #07361F;
+
+  --color-slate-50: #FAF7F2;
+  --color-slate-100: #F1ECE3;
+  --color-slate-150: #EAE3D7;
+  --color-slate-200: #E3DCCF;
+  --color-slate-300: #CFC6B6;
+  --color-slate-400: #A0978A;
+  --color-slate-500: #776F64;
+  --color-slate-600: #5A544B;
+  --color-slate-700: #433E37;
+  --color-slate-800: #2C2925;
+  --color-slate-900: #1F1D1A;
+  --color-slate-950: #141310;
+
+  --color-gray-50: #FAF7F2;
+  --color-gray-100: #F1ECE3;
+  --color-gray-200: #E3DCCF;
+  --color-gray-300: #CFC6B6;
+  --color-gray-400: #A0978A;
+  --color-gray-500: #776F64;
+  --color-gray-600: #5A544B;
+  --color-gray-700: #433E37;
+  --color-gray-800: #2C2925;
+  --color-gray-900: #1F1D1A;
 }
 
 @layer base {
@@ -25,17 +85,27 @@
 }
 
 @layer components {
-  .logo-text {
-    @apply font-logo text-primary leading-none transition-all duration-300 transform-gpu -translate-y-1;
-    text-shadow: 
-      0 1px 0 #464632,
-      0 2px 0 #323223,
-      0 3px 0 #1e1e14;
+  .container-site {
+    @apply w-full max-w-7xl mx-auto px-4 md:px-8;
   }
 
-  .logo-text:hover {
-    @apply translate-y-0 opacity-80;
-    text-shadow: none;
+  /* subtle paper grain for heritage sections */
+  .paper-grain {
+    background-color: var(--color-surface);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .25 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* temple-arch photo frame (terracotta-temple window) */
+  .arch {
+    border-radius: 999px 999px 1.25rem 1.25rem;
+  }
+
+  .eyebrow-rule {
+    @apply inline-flex items-center gap-3 text-secondary font-semibold text-sm;
+  }
+  .eyebrow-rule::before {
+    content: "";
+    @apply block w-8 h-px bg-secondary/60;
   }
 
   .thumb-safe-bottom {
@@ -173,14 +243,14 @@
     overflow: visible !important;
   }
 
-  .bg-primary, [style*="--color-primary"] { background-color: #5A5A40 !important; }
+  .bg-primary, [style*="--color-primary"] { background-color: #0B6335 !important; }
   .bg-accent-deep, [style*="--color-accent-deep"] { background-color: #2D2D1B !important; }
-  .bg-surface, [style*="--color-surface"] { background-color: #FBFBF8 !important; }
+  .bg-surface, [style*="--color-surface"] { background-color: #FFFFFF !important; }
   
-  .text-primary { color: #5A5A40 !important; }
+  .text-primary { color: #0B6335 !important; }
   .text-accent-deep { color: #2D2D1B !important; }
   
-  .border-primary { border-color: #5A5A40 !important; }
+  .border-primary { border-color: #0B6335 !important; }
   .border-accent-deep { border-color: #2D2D1B !important; }
 
   .print\:hidden,
@@ -192,7 +262,7 @@
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-    --color-primary: #5A5A40 !important;
+    --color-primary: #0B6335 !important;
     --color-accent-deep: #2D2D1B !important;
     --color-surface: #FBFBF8 !important;
     [class*="overflow-y-auto"], [class*="overflow-x-auto"], .overflow-y-auto, .overflow-x-auto {
