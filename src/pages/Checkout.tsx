@@ -9,6 +9,7 @@ import { useLoyalty } from '../context/LoyaltyContext';
 import { auth, db } from '../lib/firebase';
 import { collection, addDoc, serverTimestamp, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { getGmailAccessToken } from '../lib/workspaceAuth';
+import { trackPixel } from '../lib/metaPixel';
 
 export default function Checkout() {
   const { cart, totalPrice: total, clearCart } = useCart();
@@ -180,6 +181,7 @@ export default function Checkout() {
         await addPoints(Math.floor(total / 100));
       }
 
+      trackPixel('Purchase', { value: grandTotal, currency: 'BDT', num_items: cart.length, content_ids: cart.map(i => i.id), content_type: 'product' }, docRef.id);
       clearCart();
       navigate(`/order-tracking/${docRef.id}`);
     } catch (err) {
