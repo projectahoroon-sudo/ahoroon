@@ -305,7 +305,7 @@ export default function Admin() {
           {siteLogo ? (
             <img src={siteLogo} alt="আহরোণ" className="h-9 w-auto object-contain" referrerPolicy="no-referrer" />
           ) : (
-            <span className="font-logo text-xl text-[#005900] logo-text">আহরোণ</span>
+            <span className="font-logo text-xl text-[#0B6335] logo-text">আহরোণ</span>
           )}
           <span className="text-xs bg-emerald-50 text-emerald-700 font-extrabold border border-emerald-200 px-3 py-1 rounded-full uppercase tracking-wider shadow-xs">Admin</span>
         </div>
@@ -346,7 +346,7 @@ export default function Admin() {
                   {siteLogo ? (
                     <img src={siteLogo} alt="আহরোণ" className="h-9 w-auto object-contain" referrerPolicy="no-referrer" />
                   ) : (
-                    <span className="font-logo text-2xl text-[#005900] logo-text">আহরোণ</span>
+                    <span className="font-logo text-2xl text-[#0B6335] logo-text">আহরোণ</span>
                   )}
                   <span className="text-xs bg-emerald-50 text-emerald-700 font-black border border-emerald-150 px-3 py-1 rounded-full uppercase tracking-wider shadow-xs">Admin</span>
                 </div>
@@ -466,7 +466,7 @@ export default function Admin() {
               referrerPolicy="no-referrer"
             />
           ) : (
-            <span className="font-logo text-2xl text-[#005900] logo-text">আহরোণ</span>
+            <span className="font-logo text-2xl text-[#0B6335] logo-text">আহরোণ</span>
           )}
         </div>
 

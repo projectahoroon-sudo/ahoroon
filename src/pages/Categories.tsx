@@ -1,117 +1,67 @@
-import { CATEGORIES as STATIC_CATEGORIES } from '../data';
-import { ArrowRight } from 'lucide-react';
-import { motion } from 'motion/react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { motion } from 'motion/react';
 import { storeService } from '../services/storeService';
-import { Category } from '../types';
+import { Category, Product } from '../types';
 import { CategoryIcon } from '../components/CategoryIcon';
+import { categoryImage, sortCategories } from '../lib/categoryArt';
+import { isBuyable, toBn } from '../lib/shop';
+import { usePageMeta } from '../lib/seo';
 
 export default function Categories() {
-  const [categories, setCategories] = useState<Category[]>(STATIC_CATEGORIES);
-  const [productCounts, setProductCounts] = useState<Record<string, number>>({});
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
+  usePageMeta({
+    title: 'সব ক্যাটাগরি',
+    description: 'আহরোণের সব ক্যাটাগরি — আদি জাতের চাল, দেশি ডাল ও মশলা, ঘানির তেল, মধু ও গুড়, শুটকি, দুগ্ধজাত পণ্য, শিশুদের খাবার ও ভেষজ।',
+    path: '/categories',
+  });
+
   useEffect(() => {
-    async function load() {
-      try {
-        const [c, allProducts] = await Promise.all([
-          storeService.getCategories(),
-          storeService.getProducts()
-        ]);
-        
-        const targetCategories = c.length > 0 ? c : STATIC_CATEGORIES;
-        setCategories(targetCategories);
-        
-        // Count products dynamically per category
-        const counts: Record<string, number> = {};
-        targetCategories.forEach(cat => {
-          counts[cat.id] = allProducts.filter(p => p.category === cat.id).length;
-        });
-        setProductCounts(counts);
-      } catch (e) {
-        console.error('Error loading categories or products:', e);
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
+    Promise.all([storeService.getCategories(), storeService.getProducts()])
+      .then(([c, p]) => { setCategories(sortCategories(c || [])); setProducts(p || []); })
+      .catch(console.error)
+      .finally(() => setLoading(false));
   }, []);
 
-  if (loading) {
-    return (
-      <div className="px-4 md:px-8 py-10 max-w-7xl mx-auto space-y-8">
-        <div className="space-y-2">
-          <div className="h-9 w-48 bg-slate-100 rounded-lg animate-pulse" />
-          <div className="h-4 w-64 bg-slate-50 rounded animate-pulse" />
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={`skeleton-${i}`} className="bg-white border border-slate-100 p-6 rounded-3xl h-48 flex flex-col items-center justify-center gap-4 animate-pulse">
-              <div className="w-16 h-16 bg-slate-100 rounded-2xl" />
-              <div className="h-5 w-24 bg-slate-100 rounded" />
-              <div className="h-3 w-16 bg-slate-50 rounded" />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
+  const counts = useMemo(() => {
+    const m = new Map<string, { total: number; buyable: number }>();
+    for (const p of products) {
+      const k = (p.category || '').normalize('NFC');
+      const v = m.get(k) || { total: 0, buyable: 0 };
+      v.total++; if (isBuyable(p)) v.buyable++;
+      m.set(k, v);
+    }
+    return m;
+  }, [products]);
 
   return (
-    <div className="px-4 md:px-8 py-10 max-w-7xl mx-auto space-y-8">
-      <div className="space-y-1.5">
-        <h1 className="text-3xl font-black text-slate-800 font-sans tracking-tight">সব ক্যাটাগরি</h1>
-        <p className="text-sm text-slate-600 font-bold uppercase tracking-widest">খুঁজে নিন আপনার পছন্দের খাঁটি পণ্য</p>
+    <div className="pb-24">
+      <div className="paper-grain border-b border-sand">
+        <div className="container-site py-8 md:py-12">
+          <p className="eyebrow-rule mb-2">ক্যাটাগরি</p>
+          <h1 className="font-heritage text-[30px] font-semibold text-accent-deep md:text-[44px]">কী খুঁজছেন আজ?</h1>
+          <p className="mt-2 max-w-2xl text-[16px] text-slate-600">মাটি, পাহাড় আর গ্রামের কারিগরদের কাছ থেকে সংগ্রহ করা খাবার — ধরন অনুযায়ী সাজানো।</p>
+        </div>
       </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-        {categories.map((cat, idx) => {
-          const count = productCounts[cat.id] ?? 0;
+      <div className="container-site grid grid-cols-2 gap-x-4 gap-y-8 pt-10 sm:grid-cols-3 md:gap-x-6 lg:grid-cols-5">
+        {(loading ? Array.from({ length: 10 }).map((_, i) => ({ id: `s${i}`, name: '', icon: '' } as Category)) : categories).map((cat, i) => {
+          if (loading) return <div key={cat.id} className="arch aspect-[4/5] animate-pulse bg-sand" />;
+          const img = categoryImage(cat);
+          const c = counts.get(cat.id.normalize('NFC'));
           return (
-            <motion.div
-              key={`category-card-${cat.id || 'cat'}-${idx}`}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              whileHover={{ y: -6, scale: 1.02 }}
-              transition={{ type: "spring", stiffness: 100, damping: 15, delay: idx * 0.05 }}
-            >
-              <Link
-                to={`/category/${cat.id}`}
-                className="group bg-white border border-slate-100 p-6.5 rounded-3xl h-full flex flex-col items-center text-center justify-between min-h-[190px] relative shadow-sm hover:shadow-[0_20px_40px_-5px_rgba(16,185,129,0.14)] hover:border-emerald-500/20 transition-all duration-300 overflow-hidden"
-              >
-                {/* Visual glow on element hover */}
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent to-emerald-50/10 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none duration-500" />
-
-                {/* Circular Avatar Container */}
-                <div className="w-20 h-20 rounded-full bg-emerald-50 border-2 border-emerald-500/20 overflow-hidden flex items-center justify-center text-emerald-600 group-hover:border-emerald-500 group-hover:ring-4 group-hover:ring-emerald-500/15 group-hover:shadow-[0_8px_16px_rgba(16,185,129,0.2)] transition-all duration-300">
-                  {cat.image ? (
-                    <img 
-                      src={cat.image} 
-                      alt={cat.name} 
-                      className="w-full h-full object-cover rounded-full group-hover:scale-110 transition-transform duration-500"
-                      referrerPolicy="no-referrer"
-                    />
-                  ) : (
-                    <CategoryIcon name={cat.icon || 'Tag'} size={28} strokeWidth={1.5} />
-                  )}
-                </div>
-
-                {/* Details */}
-                <div className="mt-4 mb-2 flex-1 flex flex-col justify-center">
-                  <h3 className="font-bold text-slate-800 text-base md:text-lg group-hover:text-emerald-700 transition-colors line-clamp-1 leading-tight">
-                    {cat.name}
-                  </h3>
-                  <span className="text-[10px] md:text-xs text-slate-600 font-bold uppercase tracking-widest mt-2 block">
-                    {count} {count === 1 ? 'Product' : 'Products'}
-                  </span>
-                </div>
-
-                {/* Arrow hint icon - appearing elegantly inside the bottom of the card on hover */}
-                <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-500 opacity-0 transform translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-hover:bg-emerald-500 group-hover:text-white transition-all duration-300">
-                  <ArrowRight size={14} />
-                </div>
+            <motion.div key={cat.id} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: Math.min(i, 10) * 0.03 }}>
+              <Link to={`/category/${cat.id}`} className="group block">
+                <span className="arch block aspect-[4/5] overflow-hidden bg-sand ring-1 ring-black/5 transition-shadow group-hover:shadow-[0_18px_34px_-20px_rgba(7,63,34,0.6)]">
+                  {img ? <img src={img} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    : <span className="flex h-full w-full items-center justify-center text-primary"><CategoryIcon name={cat.icon || 'Tag'} size={36} strokeWidth={1.4} /></span>}
+                </span>
+                <span className="mt-3 block font-display text-[16px] font-semibold leading-snug text-accent-deep group-hover:text-primary">{cat.name}</span>
+                <span className="mt-0.5 block text-sm text-slate-500">
+                  {c ? <>{toBn(c.total)}টি পণ্য{c.buyable > 0 && <> · {toBn(c.buyable)}টি স্টকে</>}</> : 'শীঘ্রই আসছে'}
+                </span>
               </Link>
             </motion.div>
           );

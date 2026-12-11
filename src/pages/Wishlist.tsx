@@ -8,10 +8,10 @@ export default function WishlistPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-8">My Wishlist</h1>
+      <h1 className="text-3xl font-bold mb-8">পছন্দের তালিকা</h1>
       {wishlist.length === 0 ? (
         <div className="text-center py-20 bg-gray-50 rounded-3xl">
-          <p className="text-gray-500 mb-4">Your wishlist is empty.</p>
+          <p className="text-gray-500 mb-4">পছন্দের তালিকা এখনো খালি।</p>
           <Link to="/" className="text-primary font-bold hover:underline">
             Continue Shopping
           </Link>
