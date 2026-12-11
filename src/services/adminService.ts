@@ -66,7 +66,16 @@ export const adminService = {
     
     try {
       const adminDoc = await getDoc(doc(db, 'admins', auth.currentUser.uid));
-      return adminDoc.exists();
+      if (adminDoc.exists()) return true;
+    } catch (e) {
+      // not listed in admins/ (or no permission) — fall through
+    }
+    try {
+      // Staff added by e-mail in Admin > Settings (settings/access.adminEmails).
+      // Firestore rules only let admins read this document, so a successful read means "admin".
+      const accessDoc = await getDoc(doc(db, 'settings', 'access'));
+      const emails: string[] = (accessDoc.exists() && accessDoc.data()?.adminEmails) || [];
+      return !!auth.currentUser.email && emails.map(e => e.toLowerCase()).includes(auth.currentUser.email.toLowerCase());
     } catch (e) {
       return false;
     }
