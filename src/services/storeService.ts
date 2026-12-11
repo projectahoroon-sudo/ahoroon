@@ -26,7 +26,7 @@ enum OperationType {
 function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
   const errorMessage = error instanceof Error ? error.message : String(error);
   if (errorMessage.includes('resource-exhausted') || errorMessage.includes('Quota limit exceeded')) {
-    safeSetItem('firestoreDisabled', 'true');
+    safeSetItem('firestoreDisabled', String(Date.now() + 30 * 60 * 1000));
   }
   const errInfo = {
     error: errorMessage,
@@ -43,48 +43,52 @@ function handleFirestoreError(error: unknown, operationType: OperationType, path
   throw new Error(JSON.stringify(errInfo));
 }
 
+// Quota protection: if Firestore said "quota exhausted", pause reads for this visitor for 30 minutes
+// (previously this flag never expired and silently emptied the shop for that browser forever).
 function checkFirestoreDisabled() {
-  return safeGetItem('firestoreDisabled') === 'true';
+  const v = safeGetItem('firestoreDisabled');
+  if (!v) return false;
+  const until = Number(v);
+  if (Number.isFinite(until) && until > Date.now()) return true;
+  try { localStorage.removeItem('firestoreDisabled'); } catch { /* ignore */ }
+  return false;
 }
 
-export const storeService = {
-  async getProducts(categoryId?: string) {
-    if (checkFirestoreDisabled()) {
-      const cached = safeGetItem(`products_${categoryId || 'all'}`);
-      return cached ? JSON.parse(cached) : [];
-    }
-    const cacheKey = `products_${categoryId || 'all'}`;
-    const cached = safeGetItem(cacheKey);
-    if (cached) return JSON.parse(cached) as Product[];
+// In-memory cache shared by every component on the page (nav, home, search…), with request de-duplication.
+// Short TTL so price/stock changes from the admin panel reach customers within minutes.
+const TTL_MS = 3 * 60 * 1000;
+const memo = new Map<string, { t: number; p: Promise<any> }>();
+function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const hit = memo.get(key);
+  if (hit && Date.now() - hit.t < TTL_MS) return hit.p as Promise<T>;
+  const p = load().catch(err => { memo.delete(key); throw err; });
+  memo.set(key, { t: Date.now(), p });
+  return p;
+}
+export function clearStoreCache() { memo.clear(); }
 
-    const productsRef = collection(db, 'products');
-    let q = query(productsRef, orderBy('createdAt', 'desc'));
-    
-    if (categoryId && categoryId !== 'all') {
-      q = query(productsRef, where('category', '==', categoryId), orderBy('createdAt', 'desc'));
-    }
-    
-    const snapshot = await getDocs(q);
-    const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
-    safeSetItem(cacheKey, JSON.stringify(data));
-    return data;
+export const storeService = {
+  async getProducts(categoryId?: string): Promise<Product[]> {
+    if (checkFirestoreDisabled()) return [];
+    const all = await cached('products_all', async () => {
+      const snapshot = await getDocs(query(collection(db, 'products'), orderBy('createdAt', 'desc')));
+      return snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Product));
+    });
+    if (!categoryId || categoryId === 'all') return [...all];
+    const want = categoryId.normalize('NFC');
+    return all.filter(p => (p.category || '').normalize('NFC') === want);
   },
 
-  async getCategories() {
-    if (checkFirestoreDisabled()) {
-      const cached = safeGetItem('categories');
-      return cached ? JSON.parse(cached) : [];
-    }
-    const cached = safeGetItem('categories');
-    if (cached) return JSON.parse(cached) as Category[];
-
-    const snapshot = await getDocs(collection(db, 'categories'));
-    const data = snapshot.docs.map(doc => {
-      const { id, ...rest } = doc.data() as Category;
-      return { id: doc.id, ...rest };
+  async getCategories(): Promise<Category[]> {
+    if (checkFirestoreDisabled()) return [];
+    const list = await cached('categories', async () => {
+      const snapshot = await getDocs(collection(db, 'categories'));
+      return snapshot.docs.map(d => {
+        const { id, ...rest } = d.data() as Category;
+        return { id: d.id, ...rest };
+      });
     });
-    safeSetItem('categories', JSON.stringify(data));
-    return data;
+    return [...list];
   },
 
   async getProduct(id: string) {
@@ -100,22 +104,8 @@ export const storeService = {
   },
 
   async getFlashSaleProducts() {
-    if (checkFirestoreDisabled()) {
-      const cached = safeGetItem('flashSaleProducts');
-      return cached ? JSON.parse(cached) : [];
-    }
-    const cached = safeGetItem('flashSaleProducts');
-    if (cached) return JSON.parse(cached) as Product[];
-
-    const q = query(
-      collection(db, 'products'), 
-      where('isFlashSale', '==', true),
-      limit(4)
-    );
-    const snapshot = await getDocs(q);
-    const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
-    safeSetItem('flashSaleProducts', JSON.stringify(data));
-    return data;
+    const all = await this.getProducts();
+    return all.filter(p => p.isFlashSale).slice(0, 4);
   },
 
   async createOrder(orderData: any) {

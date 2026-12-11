@@ -38,7 +38,7 @@ interface FirestoreErrorInfo {
 function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
   const errorMessage = error instanceof Error ? error.message : String(error);
   if (errorMessage.includes('resource-exhausted') || errorMessage.includes('Quota limit exceeded')) {
-    safeSetItem('firestoreDisabled', 'true');
+    safeSetItem('firestoreDisabled', String(Date.now() + 30 * 60 * 1000));
   }
 
   const errInfo: FirestoreErrorInfo = {
@@ -56,7 +56,8 @@ function handleFirestoreError(error: unknown, operationType: OperationType, path
 }
 
 function checkFirestoreDisabled() {
-  return safeGetItem('firestoreDisabled') === 'true';
+  const v = Number(safeGetItem('firestoreDisabled'));
+  return Number.isFinite(v) && v > Date.now();
 }
 
 export const adminService = {
