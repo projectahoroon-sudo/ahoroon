@@ -7,24 +7,10 @@ export const WhatsAppButton = () => {
   const whatsappUrl = `https://wa.me/${phoneNumber}?text=${message}`;
 
   return (
-    <div className="fixed bottom-24 right-5 md:bottom-8 md:right-8 z-50 flex flex-col items-end">
-      {/* Tooltip / Label */}
-      <motion.div
-        initial={{ opacity: 0, x: 20 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ delay: 1 }}
-        className="hidden md:flex items-center gap-2 mb-2 bg-white/95 backdrop-blur shadow-xl border border-gray-100 rounded-xl py-1.5 px-3 pointer-events-none"
-      >
-        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-        <span className="text-xs font-bold text-gray-700 font-sans">
-          সরাসরি হোয়াটসঅ্যাপে যোগাযোগ করুন
-        </span>
-      </motion.div>
-
+    <div className="fixed bottom-20 right-4 md:bottom-8 md:right-8 z-50 flex flex-col items-end">
       {/* Pulsing ring background */}
       <div className="relative group">
-        <span className="absolute inset-0 rounded-full bg-[#25D366] opacity-40 animate-ping" />
-        
+                
         {/* Main Floating Button */}
         <motion.a
           href={whatsappUrl}
@@ -32,12 +18,12 @@ export const WhatsAppButton = () => {
           rel="noopener noreferrer"
           whileHover={{ scale: 1.1 }}
           whileTap={{ scale: 0.95 }}
-          className="relative flex items-center justify-center w-14 h-14 md:w-16 md:h-16 rounded-full bg-gradient-to-br from-[#25D366] to-[#128C7E] text-white shadow-2xl hover:shadow-[#25D366]/30 transition-shadow duration-300"
-          aria-label="Contact us on WhatsApp"
+          className="relative flex items-center justify-center w-13 h-13 md:w-14 md:h-14 rounded-full bg-[#25D366] text-white shadow-2xl hover:shadow-[#25D366]/30 transition-shadow duration-300"
+          aria-label="WhatsApp-এ যোগাযোগ করুন"
         >
           {/* Custom high-quality inline SVG for WhatsApp logo */}
           <svg
-            className="w-8 h-8 fill-current"
+            className="w-7 h-7 fill-current"
             viewBox="0 0 24 24"
             xmlns="http://www.w3.org/2000/svg"
           >

@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { storeService } from '../services/storeService';
 import { Product, Category } from '../types';
+import { priceLabel, sortForShop } from '../lib/shop';
+import { categoryShortName } from '../lib/categoryArt';
 
 export const SearchOverlay = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
   const [query, setQuery] = useState('');
@@ -29,10 +31,11 @@ export const SearchOverlay = ({ isOpen, onClose }: { isOpen: boolean; onClose: (
   }, [isOpen]);
 
   const getCategoryName = (id: string) => {
-    return categories.find(c => c.id === id)?.name || id;
+    const c = categories.find(c => c.id.normalize('NFC') === (id || '').normalize('NFC'));
+    return c ? categoryShortName(c) : '';
   };
 
-  const results = query ? products.filter(p => 
+  const results = query ? sortForShop(products).filter(p => 
     p.name.toLowerCase().includes(query.toLowerCase()) || 
     getCategoryName(p.category).toLowerCase().includes(query.toLowerCase())
   ) : [];
@@ -44,7 +47,7 @@ export const SearchOverlay = ({ isOpen, onClose }: { isOpen: boolean; onClose: (
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[100] bg-white lg:bg-white/95 lg:backdrop-blur-xl"
+          className="fixed inset-0 z-[100] bg-surface lg:bg-surface/97 lg:backdrop-blur-xl" role="dialog" aria-modal="true" aria-label="পণ্য খুঁজুন"
         >
           <div className="max-w-3xl mx-auto px-6 py-8">
             <div className="flex items-center gap-4">
@@ -53,15 +56,15 @@ export const SearchOverlay = ({ isOpen, onClose }: { isOpen: boolean; onClose: (
                 <input
                   autoFocus
                   type="text"
-                  placeholder="Search products, categories..."
-                  className="w-full bg-gray-50 border-none rounded-3xl py-4 pl-12 pr-4 font-medium focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                  placeholder="চাল, মধু, তেল, মশলা…"
+                  className="w-full bg-white ring-1 ring-sand rounded-full py-4 pl-12 pr-4 text-[16px] focus:ring-2 focus:ring-primary/40 outline-none transition-all"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
               </div>
               <button 
                 onClick={onClose}
-                className="p-4 bg-gray-100 rounded-3xl text-gray-500 hover:bg-gray-200 transition-colors"
+                className="p-4 bg-white ring-1 ring-sand rounded-full text-gray-500 hover:text-accent-deep transition-colors" aria-label="বন্ধ করুন"
               >
                 <X size={20} />
               </button>
@@ -70,14 +73,14 @@ export const SearchOverlay = ({ isOpen, onClose }: { isOpen: boolean; onClose: (
             <div className="mt-12 space-y-8 overflow-y-auto max-h-[70vh] no-scrollbar">
               {query && results.length > 0 ? (
                 <div className="space-y-4">
-                  <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Search Results</h3>
+                  <h3 className="text-sm font-semibold text-slate-500">ফলাফল</h3>
                   <div className="grid gap-2">
                     {results.map((product, idx) => (
                       <Link 
                         key={`search-res-${product.id}-${idx}`} 
                         to={`/product/${product.id}`}
                         onClick={onClose}
-                        className="flex items-center justify-between p-4 bg-gray-50 rounded-[1.5rem] hover:bg-primary/5 group transition-all"
+                        className="flex items-center justify-between gap-3 p-3 bg-white ring-1 ring-sand rounded-2xl hover:ring-primary/30 group transition-all"
                       >
                         <div className="flex items-center gap-4">
                           <div className="w-12 h-12 rounded-xl overflow-hidden bg-white border border-gray-100">
@@ -86,16 +89,16 @@ export const SearchOverlay = ({ isOpen, onClose }: { isOpen: boolean; onClose: (
                               alt="" 
                               className="w-full h-full object-cover" 
                               referrerPolicy="no-referrer"
-                              onError={(e) => {(e.target as any).src = 'https://placehold.co/100x100?text=Product'}}
+                              
                             />
                           </div>
                           <div>
-                            <p className="font-bold text-gray-900 group-hover:text-primary transition-colors">{product.name}</p>
-                            <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">{getCategoryName(product.category)}</p>
+                            <p className="font-semibold text-accent-deep group-hover:text-primary transition-colors line-clamp-1">{product.name}</p>
+                            <p className="text-xs text-slate-500">{getCategoryName(product.category)}</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-4">
-                          <span className="font-bold text-sm text-gray-900">৳{product.price}</span>
+                          <span className="font-bold text-sm text-gray-900 whitespace-nowrap">{priceLabel(product)}</span>
                           <ArrowUpRight size={18} className="text-gray-300 group-hover:text-primary transition-colors" />
                         </div>
                       </Link>
@@ -107,19 +110,19 @@ export const SearchOverlay = ({ isOpen, onClose }: { isOpen: boolean; onClose: (
                   <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto text-gray-300">
                     <Search size={32} />
                   </div>
-                  <p className="text-gray-500 font-medium">No results found for "{query}"</p>
+                  <p className="text-gray-500 font-medium">“{query}” — কোনো পণ্য পাওয়া যায়নি</p>
                 </div>
               ) : (
                 <div className="space-y-6">
-                  <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Popular Categories</h3>
+                  <h3 className="text-sm font-semibold text-slate-500">ক্যাটাগরি দিয়ে খুঁজুন</h3>
                   <div className="flex flex-wrap gap-2">
                     {categories.map((cat, idx) => (
                       <button 
                         key={`search-pop-cat-${cat.id}-${idx}`}
-                        onClick={() => setQuery(cat.name)}
-                        className="px-5 py-3 bg-gray-50 rounded-full text-sm font-bold text-gray-600 hover:bg-primary/10 hover:text-primary transition-all"
+                        onClick={() => setQuery(categoryShortName(cat))}
+                        className="px-4 py-2.5 bg-white ring-1 ring-sand rounded-full text-sm font-medium text-accent-deep hover:ring-primary/40 hover:text-primary transition-all"
                       >
-                        {cat.name}
+                        {categoryShortName(cat)}
                       </button>
                     ))}
                   </div>
