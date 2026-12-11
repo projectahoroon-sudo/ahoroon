@@ -4,6 +4,7 @@ import nodemailer from "nodemailer";
 import { initializeApp, getApps } from "firebase/app";
 import { getFirestore, doc, getDoc, updateDoc, addDoc, collection, serverTimestamp, onSnapshot, query, orderBy, limit } from "firebase/firestore";
 import firebaseConfig from "../firebase-applet-config.json";
+import { registerSeoRoutes } from "./seo";
 
 export interface CreateAppOptions {
   /** Keep a live Firestore listener that emails new orders. Only for a long-running server, never on serverless. */
@@ -1237,6 +1238,9 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
       res.status(500).json({ error: "ট্র্যাকিং আপডেট পেতে সমস্যা হয়েছে।" });
     }
   });
+
+  // Sitemap + server-written page meta for products, categories and landing pages
+  registerSeoRoutes(app, () => db);
 
   // Health check
   app.get("/api/health", (req, res) => {
