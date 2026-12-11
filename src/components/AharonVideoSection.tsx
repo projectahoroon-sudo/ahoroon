@@ -8,7 +8,7 @@ export function AharonVideoSection() {
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-emerald-600 font-bold text-xs uppercase tracking-widest">
             <Newspaper size={14} className="text-emerald-500" />
-            <span>Aharon in the Spotlight</span>
+            <span>Ahoroon in the Spotlight</span>
           </div>
           <h2 className="text-3xl md:text-5xl font-display font-black text-slate-900 tracking-tight">সোশ্যাল মিডিয়ায় আহরোণ</h2>
           <p className="text-slate-400 text-xs md:text-sm font-medium">আমাদের যাত্রা এবং অর্জন নিয়ে সোশ্যাল মিডিয়া ও নিউজ চ্যানেলের বিশেষ প্রতিবেদন</p>
@@ -25,7 +25,7 @@ export function AharonVideoSection() {
         <iframe
           className="w-full h-full"
           src="https://www.youtube.com/embed/IwzzVbuxav0"
-          title="Aharon News Feature"
+          title="Ahoroon News Feature"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
         ></iframe>

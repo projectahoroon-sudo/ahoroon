@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 
 export const WhatsAppButton = () => {
   const phoneNumber = "8801796361024";
-  const message = encodeURIComponent("আসসালামু আলাইকুম, আহরোণ (Ahoron) থেকে আপনার সাথে যোগাযোগ করছি।");
+  const message = encodeURIComponent("আসসালামু আলাইকুম, আহরোণ (Ahoroon) থেকে আপনার সাথে যোগাযোগ করছি।");
   const whatsappUrl = `https://wa.me/${phoneNumber}?text=${message}`;
 
   return (

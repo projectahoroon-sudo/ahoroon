@@ -103,7 +103,7 @@ export const Footer = () => {
         <div>
           <h4 className="font-bold mb-6 text-accent-deep">Customer Support</h4>
           <ul className="space-y-4 text-sm text-gray-500">
-            <li>আমাদের সম্পর্কে</li>
+            <li><Link to="/about" className="hover:text-primary transition-colors">আমাদের সম্পর্কে</Link></li>
             <li><Link to="/delivery-policy" className="hover:text-primary transition-colors">ডেলিভারি পলিসি</Link></li>
             <li><Link to="/refund-policy" className="hover:text-primary transition-colors">রিফান্ড পলিসি</Link></li>
             <li><Link to="/privacy-policy" className="hover:text-primary transition-colors">প্রাইভেসি পলিসি</Link></li>
@@ -115,11 +115,11 @@ export const Footer = () => {
           <ul className="space-y-4 text-sm text-gray-500">
             <li className="flex items-center gap-3">
               <Phone size={18} className="text-primary shrink-0" />
-              <span>+8801796361024</span>
+              <a href="tel:+8801796361024" className="hover:text-primary transition-colors">+8801796361024</a>
             </li>
             <li className="flex items-center gap-3">
               <Mail size={18} className="text-primary shrink-0" />
-              <span>info@ahoron.com</span>
+              <a href="mailto:ahorooon@gmail.com" className="hover:text-primary transition-colors">ahorooon@gmail.com</a>
             </li>
             <li className="flex items-start gap-3">
               <MapPin size={18} className="text-primary shrink-0 mt-0.5" />
