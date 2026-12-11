@@ -3,5 +3,8 @@ Allow: /
 Disallow: /admin
 Disallow: /checkout
 Disallow: /profile
+Disallow: /cart
+Disallow: /wishlist
+Disallow: /order-tracking
 
 Sitemap: https://www.ahoroon.com/sitemap.xml
