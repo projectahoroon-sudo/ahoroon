@@ -239,7 +239,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
       const customerName = customer.name || 'Guest Customer';
       const customerPhone = customer.phone || 'N/A';
       const customerEmail = customer.email || 'N/A';
-      const customerAddress = customer.address || 'N/A';
+      const customerAddress = (customer.address || 'N/A') + (orderData.deliveryArea ? ` (${orderData.deliveryArea})` : '');
       const customerNotes = orderData.notes || orderData.customerNotes || 'None';
       const paymentMethod = orderData.paymentMethod || 'Cash on Delivery';
       const orderStatus = orderData.status || 'pending';
@@ -701,19 +701,29 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
         },
       });
 
-      // Deliver to admin email, and CC/include customer if email provided
-      const recipients = [adminOrderEmail];
-      if (customerEmail && customerEmail !== 'N/A' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim()) && customerEmail.trim() !== adminOrderEmail) {
-        recipients.push(customerEmail.trim());
-      }
-
-      console.log(`[SMTP_SEND] Dispatching order email to: ${recipients.join(', ')}`);
+      // 1) Notify the shop (one or more addresses, comma-separated in ADMIN_ORDER_EMAIL)
+      console.log(`[SMTP_SEND] Dispatching order email to: ${adminOrderEmail}`);
       const info = await transporter.sendMail({
-        from: `"Ahoroon eCommerce" <${smtpUser}>`,
-        to: recipients.join(', '),
+        from: `"আহরোণ (Ahoroon)" <${smtpUser}>`,
+        to: adminOrderEmail,
         subject: subject,
         html: emailHtml,
       });
+
+      // 2) Separate copy for the customer, if they gave an e-mail (never reveals the shop's addresses)
+      const custEmail = (customerEmail || '').trim();
+      if (custEmail && custEmail !== 'N/A' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(custEmail) && !adminOrderEmail.includes(custEmail)) {
+        try {
+          await transporter.sendMail({
+            from: `"আহরোণ (Ahoroon)" <${smtpUser}>`,
+            to: custEmail,
+            subject: `আহরোণ — আপনার অর্ডার পেয়েছি (#${orderId})`,
+            html: emailHtml,
+          });
+        } catch (custErr) {
+          console.error('[SMTP_CUSTOMER_COPY_FAILED]', custErr);
+        }
+      }
 
       await updateDoc(orderRef, { adminEmailSent: true });
       console.log(`[EMAIL_SUCCESS] Email sent successfully. MessageID: ${info.messageId}`);
