@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { DELIVERY_FEES, DELIVERY_AREA_LABEL, type DeliveryArea } from '../lib/delivery';
 import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -15,6 +16,9 @@ export default function Checkout() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState('');
+  const [deliveryArea, setDeliveryArea] = useState<DeliveryArea>('dhaka');
+  const deliveryFee = DELIVERY_FEES[deliveryArea];
+  const grandTotal = total + deliveryFee;
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -80,7 +84,10 @@ export default function Checkout() {
     try {
       const orderData = {
         items: cart,
-        total,
+        subtotal: total,
+        deliveryCharge: deliveryFee,
+        deliveryArea: DELIVERY_AREA_LABEL[deliveryArea],
+        total: grandTotal,
         customer: {
           name: formData.name.trim(),
           phone: normalizedPhone,
@@ -250,6 +257,17 @@ export default function Checkout() {
                 placeholder="Full address where you want to receive the order"
                 className="w-full bg-white border border-gray-100 rounded-2xl p-4 text-sm focus:border-primary transition-all shadow-sm resize-none"
               />
+              <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="ডেলিভারি এলাকা">
+                {(Object.keys(DELIVERY_FEES) as DeliveryArea[]).map(area => (
+                  <label key={area} className={`p-4 rounded-2xl border-2 cursor-pointer transition-all flex items-center justify-between gap-2 ${deliveryArea === area ? 'border-primary bg-primary/5' : 'border-gray-100 bg-white hover:border-gray-200'}`}>
+                    <span className="flex items-center gap-2">
+                      <input type="radio" name="deliveryArea" value={area} checked={deliveryArea === area} onChange={() => setDeliveryArea(area)} className="accent-[#5A5A40]" />
+                      <span className="text-sm font-bold text-gray-900">{DELIVERY_AREA_LABEL[area]}</span>
+                    </span>
+                    <span className="text-sm font-bold text-primary">৳{DELIVERY_FEES[area]}</span>
+                  </label>
+                ))}
+              </div>
             </section>
 
             <section className="space-y-4">
@@ -301,12 +319,12 @@ export default function Checkout() {
                   <p>৳{total}</p>
                 </div>
                 <div className="flex justify-between text-sm text-gray-500 font-medium uppercase tracking-tight">
-                  <p>Delivery Fee</p>
-                  <p className="text-primary">FREE</p>
+                  <p>Delivery Fee ({DELIVERY_AREA_LABEL[deliveryArea]})</p>
+                  <p className="text-primary">৳{deliveryFee}</p>
                 </div>
                 <div className="flex justify-between items-end pt-4">
                   <p className="text-lg font-bold text-gray-900 uppercase">Total Amount</p>
-                  <p className="text-3xl font-black text-primary">৳{total}</p>
+                  <p className="text-3xl font-black text-primary">৳{grandTotal}</p>
                 </div>
               </div>
 

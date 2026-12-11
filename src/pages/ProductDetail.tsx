@@ -271,7 +271,7 @@ export default function ProductDetail() {
             <div className="grid grid-cols-2 gap-4">
               <div className="p-4 bg-gray-50 rounded-3xl flex items-center gap-3">
                 <div className="bg-white p-2 rounded-xl text-primary shadow-sm"><Truck size={18} /></div>
-                <div className="text-[10px]"><p className="font-bold">Free Shipping</p><p className="text-gray-400">On all orders</p></div>
+                <div className="text-[10px]"><p className="font-bold">ক্যাশ অন ডেলিভারি</p><p className="text-gray-400">ঢাকা ৳৮০ · ঢাকার বাইরে ৳১৩০</p></div>
               </div>
               <div className="p-4 bg-primary/5 rounded-3xl flex items-center gap-3">
                 <div className="bg-white p-2 rounded-xl text-primary shadow-sm"><ShieldCheck size={18} /></div>

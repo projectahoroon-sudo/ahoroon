@@ -1843,11 +1843,11 @@ function OrderDetailsModal({ order, onClose, onInvoice, onCourierBook }: any) {
           <div className="bg-accent-deep text-white p-6 rounded-3xl space-y-3">
             <div className="flex justify-between text-white/60 font-medium text-sm">
               <span>Subtotal</span>
-              <span>৳{order.total}</span>
+              <span>৳{order.subtotal ?? order.total}</span>
             </div>
             <div className="flex justify-between text-white/60 font-medium text-sm">
-              <span>Delivery</span>
-              <span>৳0</span>
+              <span>Delivery{order.deliveryArea ? ` (${order.deliveryArea})` : ''}</span>
+              <span>৳{order.deliveryCharge || 0}</span>
             </div>
             <div className="pt-3 border-t border-white/10 flex justify-between items-center">
               <span className="font-bold">Total Payable</span>
@@ -2261,11 +2261,11 @@ function OrderDetailsModal({ order, onClose, onInvoice, onCourierBook }: any) {
             <div className="w-80 space-y-2">
               <div className="flex justify-between items-center text-sm text-gray-600 font-medium">
                 <span>Basic Amount:</span>
-                <span className="font-extrabold text-accent-deep">৳{order.total}</span>
+                <span className="font-extrabold text-accent-deep">৳{order.subtotal ?? order.total}</span>
               </div>
               <div className="flex justify-between items-center text-sm text-gray-600 font-medium">
                 <span>Delivery Charge:</span>
-                <span className="text-green-600 font-extrabold">FREE</span>
+                <span className="text-green-600 font-extrabold">{order.deliveryCharge ? `৳${order.deliveryCharge}` : 'FREE'}</span>
               </div>
               <div className="flex justify-between items-center text-sm text-gray-600 font-medium border-b border-gray-200 pb-2">
                 <span>Discount:</span>

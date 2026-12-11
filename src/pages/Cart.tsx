@@ -104,7 +104,7 @@ export default function Cart() {
           </div>
           <div className="flex justify-between text-sm text-slate-700 font-bold uppercase tracking-tight">
             <span>Shipping</span>
-            <span className="text-primary">FREE</span>
+            <span className="text-primary text-xs normal-case">চেকআউটে যোগ হবে (ঢাকা ৳৮০ · বাইরে ৳১৩০)</span>
           </div>
           <div className="pt-4 border-t border-gray-100 flex justify-between items-end">
             <span className="text-xl font-bold font-display uppercase">Total</span>

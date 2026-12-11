@@ -2,12 +2,9 @@ import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Package, Truck, CheckCircle2, ChevronLeft, MapPin, Phone, MessageSquare } from 'lucide-react';
-import { APIProvider, Map, AdvancedMarker, Pin } from '@vis.gl/react-google-maps';
 import { db, auth } from '../lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 
-const API_KEY = process.env.GOOGLE_MAPS_PLATFORM_KEY || '';
-const hasValidKey = Boolean(API_KEY) && API_KEY !== 'YOUR_API_KEY';
 
 const STATUS_STEPS = [
   { id: 'pending', label: 'Order Placed', icon: Package },
@@ -22,7 +19,6 @@ export default function OrderTracking() {
   const [loading, setLoading] = useState(true);
 
   // Simulated live location
-  const [deliveryCoord, setDeliveryCoord] = useState({ lat: 23.8103, lng: 90.4125 }); // Dhaka
 
   useEffect(() => {
     async function fetchOrder() {
@@ -41,15 +37,6 @@ export default function OrderTracking() {
     }
     fetchOrder();
 
-    // Simulating moving courier
-    const interval = setInterval(() => {
-      setDeliveryCoord(prev => ({
-        lat: prev.lat + (Math.random() - 0.5) * 0.001,
-        lng: prev.lng + (Math.random() - 0.5) * 0.001
-      }));
-    }, 3000);
-
-    return () => clearInterval(interval);
   }, [orderId]);
 
   if (loading) return <div className="p-8 text-center">Loading order...</div>;
@@ -121,53 +108,29 @@ export default function OrderTracking() {
               </div>
             </div>
 
-            {/* Map View */}
-            <div className="glass-card aspect-video lg:aspect-auto lg:h-[400px] overflow-hidden relative">
-              {hasValidKey ? (
-                <APIProvider apiKey={API_KEY} version="weekly">
-                  <Map
-                    defaultCenter={deliveryCoord}
-                    defaultZoom={15}
-                    mapId="DEMO_MAP_ID"
-                    internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
-                    style={{ width: '100%', height: '100%' }}
-                    gestureHandling={'greedy'}
-                    disableDefaultUI={true}
-                  >
-                    <AdvancedMarker position={deliveryCoord}>
-                      <Pin background="#10B981" glyphText="🚚" glyphColor="#fff" borderColor="#065F46" />
-                    </AdvancedMarker>
-                    <AdvancedMarker position={{ lat: 23.7947, lng: 90.4011 }}>
-                      <Pin background="#0F172A" glyphText="🏠" glyphColor="#fff" />
-                    </AdvancedMarker>
-                  </Map>
-                </APIProvider>
-              ) : (
-                <div className="w-full h-full bg-gray-100 flex flex-col items-center justify-center p-8 text-center space-y-3">
-                   <MapPin size={48} className="text-gray-300 animate-bounce" />
-                   <h3 className="font-bold text-gray-500">Real-time Map tracking is active</h3>
-                   <p className="text-xs text-gray-400 max-w-xs">Your order is currently near Gulshan, Dhaka. Our courier will contact you soon.</p>
-                </div>
+            {/* Status (no fake map / courier) */}
+            <div className="glass-card p-6 md:p-8 space-y-4">
+              <h3 className="text-sm font-bold uppercase tracking-widest text-gray-400">অর্ডারের অবস্থা</h3>
+              <p className="text-base text-gray-700 leading-relaxed">
+                {order.status === 'pending' && 'আপনার অর্ডার আমরা পেয়েছি। আহরোণ থেকে শীঘ্রই আপনাকে ফোন করে অর্ডারটি নিশ্চিত করা হবে।'}
+                {order.status === 'processing' && 'আপনার অর্ডার নিশ্চিত হয়েছে, এখন প্যাক করা হচ্ছে।'}
+                {(order.status === 'shipped' || order.status === 'out_for_delivery') && 'আপনার পার্সেল কুরিয়ারে পাঠানো হয়েছে।'}
+                {order.status === 'delivered' && 'আপনার অর্ডার ডেলিভারি হয়েছে। আহরোণের সঙ্গে থাকার জন্য ধন্যবাদ!'}
+                {order.status === 'cancelled' && 'এই অর্ডারটি বাতিল করা হয়েছে। কোনো প্রশ্ন থাকলে আমাদের ফোন করুন।'}
+              </p>
+              {order.trackingCode && (
+                <p className="text-sm text-gray-700 flex items-center gap-2">
+                  <Truck size={16} className="text-primary" />
+                  {order.courier || 'কুরিয়ার'} ট্র্যাকিং কোড: <span className="font-mono font-bold">{order.trackingCode}</span>
+                </p>
               )}
-              
-              <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur p-4 rounded-2xl shadow-xl border border-gray-100 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden">
-                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=courier" alt="Courier" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-gray-900">Mofiz Uddin</h4>
-                    <p className="text-[10px] font-bold text-primary uppercase">Your Delivery Partner</p>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <button className="p-3 bg-gray-50 rounded-xl text-gray-600 hover:text-primary transition-colors tap-feedback">
-                    <MessageSquare size={18} />
-                  </button>
-                  <button className="p-3 bg-primary rounded-xl text-white hover:brightness-110 shadow-lg shadow-primary/20 transition-all tap-feedback">
-                    <Phone size={18} />
-                  </button>
-                </div>
+              <div className="flex flex-wrap gap-3 pt-2">
+                <a href="tel:+8801796361024" className="px-5 py-3 bg-primary rounded-xl text-white font-bold text-sm flex items-center gap-2 hover:brightness-110 transition-all">
+                  <Phone size={16} /> কল করুন
+                </a>
+                <a href={`https://wa.me/8801796361024?text=${encodeURIComponent('আমার অর্ডার নম্বর ' + orderId + ' সম্পর্কে জানতে চাই।')}`} target="_blank" rel="noopener" className="px-5 py-3 bg-gray-50 rounded-xl text-gray-700 font-bold text-sm flex items-center gap-2 hover:text-primary transition-colors">
+                  <MessageSquare size={16} /> WhatsApp
+                </a>
               </div>
             </div>
           </div>
@@ -190,6 +153,12 @@ export default function OrderTracking() {
                   );
                 })}
               </div>
+              {!!order.deliveryCharge && (
+                <div className="flex justify-between items-center text-sm text-gray-600">
+                  <p>ডেলিভারি চার্জ{order.deliveryArea ? ` (${order.deliveryArea})` : ''}</p>
+                  <p className="font-bold">৳{order.deliveryCharge}</p>
+                </div>
+              )}
               <div className="pt-4 border-t border-gray-100 flex justify-between items-center">
                 <p className="text-sm font-bold text-gray-500 uppercase">Total Amount</p>
                 <p className="text-xl font-bold text-primary">৳{order.total || order.items?.reduce((acc: number, it: any) => acc + (it.price * (it.cartQuantity || it.quantity || 1)), 0) || 0}</p>
@@ -205,10 +174,10 @@ export default function OrderTracking() {
               </div>
             </div>
 
-            <button className="w-full button-primary flex items-center justify-center gap-2 group">
+            <a href={`https://wa.me/8801796361024?text=${encodeURIComponent('আমার অর্ডার নম্বর ' + orderId + ' সম্পর্কে জানতে চাই।')}`} target="_blank" rel="noopener" className="w-full button-primary flex items-center justify-center gap-2 group">
               <Package size={18} className="transition-transform group-hover:scale-110" />
-              Need Help?
-            </button>
+              সাহায্য দরকার?
+            </a>
           </div>
         </div>
       </div>
