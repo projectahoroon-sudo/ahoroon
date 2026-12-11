@@ -53,6 +53,7 @@ import { compressImage } from '../lib/imageUtils';
 import { AdminSliders } from '../components/AdminSliders';
 import { AdminProducers } from '../components/AdminProducers';
 import { AdminPress } from '../components/AdminPress';
+import AdminAccess from '../components/AdminAccess';
 import AdminSettings from '../components/AdminSettings';
 import AdminSalesReport from '../components/AdminSalesReport';
 import AdminGmailInbox from '../components/AdminGmailInbox';
@@ -649,7 +650,10 @@ export default function Admin() {
         )}
 
         {activeTab === 'settings' && (
-          <AdminSettings />
+          <>
+            <AdminSettings />
+            <div className="p-4 sm:p-8 w-full max-w-4xl mx-auto"><AdminAccess /></div>
+          </>
         )}
 
         {activeTab === 'products' && (
