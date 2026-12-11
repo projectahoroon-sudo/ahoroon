@@ -1,4 +1,4 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useState, lazy, Suspense, ComponentType } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { CartProvider } from './hooks/useCart';
 import { LoyaltyProvider } from './context/LoyaltyContext';
@@ -7,25 +7,31 @@ import { ScrollToTop } from './components/ScrollToTop';
 import { Footer } from './components/Footer';
 import { WhyUnique } from './components/WhyUnique';
 import { WhatsAppButton } from './components/WhatsAppButton';
-import Home from './pages/Home';
-import ProductDetail from './pages/ProductDetail';
-import Cart from './pages/Cart';
-import Categories from './pages/Categories';
-import Wishlist from './pages/Wishlist';
-import Profile from './pages/Profile';
-import ProductListing from './pages/ProductListing';
-import Checkout from './pages/Checkout';
-import OrderTracking from './pages/OrderTracking';
-import Admin from './pages/Admin';
-import PrivacyPolicy from './pages/PrivacyPolicy';
-import RefundPolicy from './pages/RefundPolicy';
-import DeliveryPolicy from './pages/DeliveryPolicy';
-import Products from './pages/Products';
-import About from './pages/About';
-import Contact from './pages/Contact';
+const Home = lazy(() => import('./pages/Home'));
+const ProductDetail = lazy(() => import('./pages/ProductDetail'));
+const Cart = lazy(() => import('./pages/Cart'));
+const Categories = lazy(() => import('./pages/Categories'));
+const Wishlist = lazy(() => import('./pages/Wishlist'));
+const Profile = lazy(() => import('./pages/Profile'));
+const ProductListing = lazy(() => import('./pages/ProductListing'));
+const Checkout = lazy(() => import('./pages/Checkout'));
+const OrderTracking = lazy(() => import('./pages/OrderTracking'));
+const Admin = lazy(() => import('./pages/Admin'));
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
+const RefundPolicy = lazy(() => import('./pages/RefundPolicy'));
+const DeliveryPolicy = lazy(() => import('./pages/DeliveryPolicy'));
+const Products = lazy(() => import('./pages/Products'));
+const About = lazy(() => import('./pages/About'));
+const Contact = lazy(() => import('./pages/Contact'));
 import { motion, AnimatePresence } from 'motion/react';
 
 import { Preloader } from './components/Preloader';
+import DampottoLanding from './pages/landing/DampottoLanding';
+
+// Campaign landing pages: no preloader, no site header/footer, fastest possible first paint.
+const LANDING_PAGES: Record<string, ComponentType> = {
+  '/dampotto': DampottoLanding,
+};
 
 function AppContent() {
   const location = useLocation();
@@ -35,6 +41,7 @@ function AppContent() {
     <div className="min-h-screen border-none bg-surface pb-20 md:pb-0 font-sans selection:bg-primary selection:text-white flex flex-col">
       {!isAdminPath && <TopNav />}
       <main className="flex-1 flex flex-col">
+        <Suspense fallback={<PageFallback />}>
         <AnimatePresence mode="wait">
           <Routes>
             <Route path="/" element={<PageWrapper><Home /></PageWrapper>} />
@@ -57,6 +64,7 @@ function AppContent() {
             <Route path="*" element={<PageWrapper><Home /></PageWrapper>} />
           </Routes>
         </AnimatePresence>
+        </Suspense>
       </main>
       {!isAdminPath && (
         <>
@@ -71,10 +79,21 @@ function AppContent() {
 }
 
 export default function App() {
-  const [isLoaded, setIsLoaded] = useState(false);
-
   return (
     <Router>
+      <Shell />
+    </Router>
+  );
+}
+
+function Shell() {
+  const location = useLocation();
+  const [isLoaded, setIsLoaded] = useState(false);
+  const Landing = LANDING_PAGES[location.pathname.replace(/\/+$/, '').toLowerCase()];
+  if (Landing) return <Landing />;
+
+  return (
+    <>
       <ScrollToTop />
       <CartProvider>
         <LoyaltyProvider>
@@ -84,10 +103,18 @@ export default function App() {
           {isLoaded && <AppContent />}
         </LoyaltyProvider>
       </CartProvider>
-    </Router>
+    </>
   );
 }
 
+
+function PageFallback() {
+  return (
+    <div className="flex-1 min-h-[60vh] flex items-center justify-center">
+      <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+    </div>
+  );
+}
 
 function PageWrapper({ children }: { children: ReactNode }) {
   return (
