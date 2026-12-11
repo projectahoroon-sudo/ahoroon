@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../../lib/firebase';
 import { initMetaPixel, trackPixel } from '../../lib/metaPixel';
+import { initAnalytics, trackPageView, gaEvent } from '../../lib/analytics';
 import { DELIVERY_FEES, DELIVERY_AREA_LABEL, type DeliveryArea } from '../../lib/delivery';
 import { Phone, MessageCircle, Minus, Plus, ShieldCheck, Truck, Leaf, Sun, Flame, Snowflake, Hand, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 
@@ -51,6 +52,8 @@ export default function DampottoLanding() {
     const prev = meta?.getAttribute('content') ?? null;
     meta?.setAttribute('content', 'বুনো শেকড়, বীজ, নির্যাস আর বনের কাঁচা মধুতে হাতে বানানো আহরোণের দাম্পত্য আচার। ২৫০ গ্রাম জার ৳১,১০০, ক্যাশ অন ডেলিভারি।');
     initMetaPixel();
+    initAnalytics();
+    window.setTimeout(() => trackPageView('/dampotto'), 300);
     trackPixel('ViewContent', { content_ids: [PRODUCT.id], content_name: PRODUCT.name, content_type: 'product', value: PRODUCT.jarPrice, currency: 'BDT' });
     return () => { if (meta && prev !== null) meta.setAttribute('content', prev); };
   }, []);
@@ -114,6 +117,7 @@ export default function DampottoLanding() {
       }).catch(() => {});
 
       trackPixel('Purchase', { content_ids: [PRODUCT.id], content_name: PRODUCT.name, content_type: 'product', value: total, currency: 'BDT', num_items: jars }, ref.id);
+      gaEvent('purchase', { transaction_id: ref.id, value: total, currency: 'BDT', shipping: DELIVERY[area], items: [{ item_id: PRODUCT.id, item_name: PRODUCT.name, quantity: jars, price: PRODUCT.jarPrice }] });
       setOrderId(ref.id);
       requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     } catch (err) {
