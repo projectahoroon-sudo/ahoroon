@@ -69,6 +69,12 @@ export default function Checkout() {
       setLoading(false);
       return;
     }
+    const normalizedPhone = formData.phone.replace(/[\s\-()]/g, '').replace(/^\+?88/, '');
+    if (!/^01[3-9]\d{8}$/.test(normalizedPhone)) {
+      setFormError('সঠিক মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX)।');
+      setLoading(false);
+      return;
+    }
     setLoading(true);
 
     try {
@@ -77,7 +83,7 @@ export default function Checkout() {
         total,
         customer: {
           name: formData.name.trim(),
-          phone: formData.phone.trim(),
+          phone: normalizedPhone,
           address: formData.address.trim(),
           email: formData.email.trim(),
         },

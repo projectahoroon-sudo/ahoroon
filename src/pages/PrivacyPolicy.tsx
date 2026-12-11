@@ -71,7 +71,7 @@ export default function PrivacyPolicy() {
         <p>If you have any questions regarding this Privacy Policy, please contact us:</p>
         <p><strong>আহরোণ</strong></p>
         <p>ফোন: <a href="tel:+8801796361024" className="text-primary hover:underline">+8801796361024</a></p>
-        <p>Email: <a href="mailto:info@ahoroon.com" className="text-primary hover:underline">info@ahoroon.com</a></p>
+        <p>Email: <a href="mailto:ahorooon@gmail.com" className="text-primary hover:underline">ahorooon@gmail.com</a></p>
         <p>Website: <a href="https://ahoroon.com" target="_blank" className="text-primary hover:underline">https://ahoroon.com</a></p>
       </div>
     </motion.div>

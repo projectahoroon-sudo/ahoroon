@@ -364,7 +364,7 @@ export default function Home() {
             to="/category/all" 
             className="text-xs font-bold uppercase tracking-widest text-emerald-600 hover:text-emerald-700 hover:underline flex items-center gap-1.5 transition-colors shrink-0"
           >
-            <span>সব পণ্য দেখন</span>
+            <span>সব পণ্য দেখুন</span>
             <ArrowUpRight size={16} />
           </Link>
         </div>
@@ -526,7 +526,7 @@ export default function Home() {
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-emerald-600 font-bold text-xs uppercase tracking-widest">
               <Newspaper size={14} className="text-emerald-500" />
-              <span>Ahoron in the Press</span>
+              <span>Ahoroon in the Press</span>
             </div>
             <h2 className="text-3xl md:text-5xl font-display font-black text-slate-900 tracking-tight">সংবাদপত্রের পাতায় ‘আহরোণ’</h2>
             <p className="text-slate-400 text-xs md:text-sm font-medium">দেশের শীর্ষস্থানীয় গণমাধ্যমে আমাদের খাঁটি পণ্যের উদ্যোগ ও কারিগরদের জীবন নিয়ে প্রকাশিত কিছু প্রতিবেদন।</p>

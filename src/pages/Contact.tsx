@@ -128,7 +128,7 @@ export default function Contact() {
                 </div>
                 <div className="space-y-1">
                   <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">ইমেইল করুন</p>
-                  <p className="text-base md:text-lg font-bold text-slate-800">info@ahoron.com</p>
+                  <p className="text-base md:text-lg font-bold text-slate-800">ahorooon@gmail.com</p>
                   <p className="text-xs text-slate-500">যেকোনো ব্যবসায়িক প্রস্তাবের জন্য লিখুন</p>
                 </div>
               </div>

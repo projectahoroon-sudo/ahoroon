@@ -104,32 +104,8 @@ export default function Admin() {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   useEffect(() => {
-    // Check if custom user is cached
-    const customUserStr = localStorage.getItem('customAdminUser');
-    if (customUserStr) {
-      try {
-        const customUser = JSON.parse(customUserStr);
-        setUser(customUser);
-        setIsAdmin(true);
-        loadData();
-        setLoading(false);
-        
-        adminService.getSettings().then(settings => {
-          if (settings && settings.logoUrl) setSiteLogo(settings.logoUrl);
-        });
-
-        const handleLogoUpdate = () => {
-          const newLogo = localStorage.getItem('siteLogo');
-          if (newLogo) setSiteLogo(newLogo);
-        };
-        window.addEventListener('siteLogoUpdated', handleLogoUpdate);
-        return () => {
-          window.removeEventListener('siteLogoUpdated', handleLogoUpdate);
-        };
-      } catch (e) {
-        localStorage.removeItem('customAdminUser');
-      }
-    }
+    // Legacy username/password sessions are no longer accepted (security fix).
+    localStorage.removeItem('customAdminUser');
 
     const unsubscribe = onAuthStateChanged(auth, async (u) => {
       if (u) {
@@ -143,11 +119,8 @@ export default function Admin() {
            });
         }
       } else {
-        const stillCustom = localStorage.getItem('customAdminUser');
-        if (!stillCustom) {
-          setUser(null);
-          setIsAdmin(false);
-        }
+        setUser(null);
+        setIsAdmin(false);
       }
       setLoading(false);
     });
@@ -288,58 +261,6 @@ export default function Admin() {
           <div className="space-y-2">
             <h1 className="text-3xl font-display font-black text-accent-deep">Admin Panel</h1>
             <p className="text-gray-500 text-sm">প্যানেলে প্রবেশ করতে অনুগ্রহ করে লগইন করুন।</p>
-          </div>
-
-          <form onSubmit={handleCustomLogin} className="space-y-4 text-left">
-            {loginError && (
-              <div className="p-3 bg-red-50 text-red-500 rounded-xl text-xs font-bold flex items-center gap-2">
-                <AlertCircle size={16} />
-                <span>{loginError}</span>
-              </div>
-            )}
-            
-            <div className="space-y-1.55">
-              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">ইউজারনেম / নাম</label>
-              <input 
-                required
-                type="text"
-                placeholder="ইউজারনেম লিখুন"
-                className="w-full bg-surface p-4 rounded-2xl outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium text-sm"
-                value={loginUsername}
-                onChange={e => setLoginUsername(e.target.value)}
-              />
-            </div>
-
-            <div className="space-y-1.55">
-              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">পাসওয়ার্ড</label>
-              <input 
-                required
-                type="password"
-                placeholder="পাসওয়ার্ড লিখুন"
-                className="w-full bg-surface p-4 rounded-2xl outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium text-sm"
-                value={loginPassword}
-                onChange={e => setLoginPassword(e.target.value)}
-              />
-            </div>
-
-            <button 
-              type="submit"
-              disabled={isLoggingIn}
-              className="w-full bg-accent-deep text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-3 hover:bg-primary transition-all shadow-lg"
-            >
-              {isLoggingIn ? (
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              ) : (
-                'লগইন করুন'
-              )}
-            </button>
-          </form>
-
-          <div className="relative py-2 flex items-center justify-center">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-100"></div>
-            </div>
-            <span className="relative px-3 bg-white text-xs text-gray-400 font-bold">অথবা</span>
           </div>
 
           <button 
