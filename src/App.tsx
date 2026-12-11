@@ -1,4 +1,4 @@
-import { ReactNode, useState, lazy, Suspense, ComponentType } from 'react';
+import { ReactNode, useState, lazy, Suspense, ComponentType, useEffect, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { CartProvider } from './hooks/useCart';
 import { LoyaltyProvider } from './context/LoyaltyContext';
@@ -27,6 +27,7 @@ import { motion, AnimatePresence } from 'motion/react';
 
 import { Preloader } from './components/Preloader';
 import DampottoLanding from './pages/landing/DampottoLanding';
+import { initMetaPixel, trackPixel } from './lib/metaPixel';
 
 // Campaign landing pages: no preloader, no site header/footer, fastest possible first paint.
 const LANDING_PAGES: Record<string, ComponentType> = {
@@ -36,6 +37,14 @@ const LANDING_PAGES: Record<string, ComponentType> = {
 function AppContent() {
   const location = useLocation();
   const isAdminPath = location.pathname.startsWith('/admin');
+  const firstView = useRef(true);
+
+  // Meta Pixel: first PageView comes from init; later route changes send their own PageView.
+  useEffect(() => {
+    if (isAdminPath) return;
+    if (firstView.current) { firstView.current = false; initMetaPixel(); return; }
+    trackPixel('PageView');
+  }, [location.pathname, isAdminPath]);
 
   return (
     <div className="min-h-screen border-none bg-surface pb-20 md:pb-0 font-sans selection:bg-primary selection:text-white flex flex-col">
