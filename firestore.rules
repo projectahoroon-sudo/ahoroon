@@ -16,7 +16,10 @@ service cloud.firestore {
           request.auth.token.email == 'ahorooon@gmail.com' ||
           request.auth.token.email == 'projectahoroon@gmail.com'
         )) ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email_verified == true &&
+         exists(/databases/$(database)/documents/settings/access) &&
+         request.auth.token.email in get(/databases/$(database)/documents/settings/access).data.get('adminEmails', []))
       );
     }
 
@@ -77,29 +80,77 @@ service cloud.firestore {
     }
 
     // Orders
+    // - Anyone (guest or signed-in) may place a new order, but only as "pending",
+    //   only for themselves, and without admin-only fields.
+    // - A single order can be fetched by its unguessable ID (order-tracking page).
+    // - Listing orders: admins see all; a signed-in customer sees only their own.
+    // - The server (unauthenticated) may only mark the notification email as sent.
     match /orders/{orderId} {
-      allow read, write: if true;
+      function isValidNewOrder(data) {
+        return data.keys().hasOnly(['items', 'total', 'customer', 'userId', 'status', 'createdAt',
+                                    'paymentMethod', 'notes', 'source', 'deliveryCharge', 'subtotal',
+                                    'landingPage', 'deliveryArea']) &&
+               data.status == 'pending' &&
+               data.items is list && data.items.size() > 0 && data.items.size() <= 50 &&
+               data.total is number && data.total >= 0 && data.total < 10000000 &&
+               data.customer is map &&
+               data.customer.get('name', '') is string && data.customer.get('name', '').size() > 0 && data.customer.get('name', '').size() <= 200 &&
+               data.customer.get('phone', '') is string && data.customer.get('phone', '').size() >= 6 && data.customer.get('phone', '').size() <= 30 &&
+               data.customer.get('address', '') is string && data.customer.get('address', '').size() > 0 && data.customer.get('address', '').size() <= 1000 &&
+               (data.userId == 'guest' || (isSignedIn() && data.userId == request.auth.uid)) &&
+               data.createdAt == request.time;
+      }
+
+      function isNotificationUpdate() {
+        return incoming().diff(existing()).affectedKeys().hasOnly(['adminEmailSent', 'invoiceDelivery', 'updatedAt']) &&
+               existing().get('adminEmailSent', false) != true;
+      }
+
+      allow get: if true;
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidNewOrder(incoming());
+      allow update: if isAdmin() || isNotificationUpdate();
+      allow delete: if isAdmin();
     }
 
-    // Admin List
+    // Admin List (admins/{uid}); a user may only check whether they themselves are listed.
     match /admins/{adminId} {
-      allow read, write: if true;
+      allow get: if isAdmin() || (isSignedIn() && request.auth.uid == adminId);
+      allow list, write: if isAdmin();
     }
 
-    // Users
+    // Users (customer profiles, keyed by Firebase Auth uid).
+    // Owners can create/edit their own profile but can never grant themselves a role,
+    // permissions or a password field.
     match /users/{userId} {
-      allow read, write: if true;
+      function isOwner() {
+        return isSignedIn() && request.auth.uid == userId;
+      }
+      function noPrivilegeFields(data) {
+        return !data.keys().hasAny(['password', 'permissions']) &&
+               data.get('role', 'viewer') == 'viewer';
+      }
+      allow get: if isAdmin() || isOwner();
+      allow list: if isAdmin();
+      allow create: if isAdmin() || (isOwner() && noPrivilegeFields(incoming()));
+      allow update: if isAdmin() ||
+                    (isOwner() && noPrivilegeFields(incoming()) &&
+                     !incoming().diff(existing()).affectedKeys().hasAny(['role', 'permissions', 'password', 'lifetimeSpent']));
+      allow delete: if isAdmin();
     }
 
-    // Manual Invoices
+    // Manual Invoices (admin only)
     match /manualInvoices/{invoiceId} {
-      allow read, write: if true;
+      allow read, write: if isAdmin();
     }
 
     // Public Activity (for Social Proof)
     match /public_activity/{activityId} {
       allow read: if true;
-      allow create: if isSignedIn() || true; // Allow system-triggered (anonymous checkout also triggers this)
+      allow create: if incoming().keys().hasOnly(['userName', 'productName', 'type', 'createdAt']) &&
+                       incoming().get('userName', '') is string && incoming().get('userName', '').size() <= 60 &&
+                       incoming().get('productName', '') is string && incoming().get('productName', '').size() <= 200 &&
+                       incoming().get('type', '') == 'purchase';
     }
 
     // Customer Gallery
@@ -166,8 +217,9 @@ service cloud.firestore {
 
     // Contact Form Inquiries
     match /contacts/{contactId} {
-      allow read: if isAdmin();
-      allow create: if true;
+      allow read, delete: if isAdmin();
+      allow create: if incoming().keys().size() <= 12 &&
+                       incoming().get('message', '') is string && incoming().get('message', '').size() <= 5000;
     }
   }
 }
