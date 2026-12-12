@@ -11,7 +11,7 @@ declare global {
 }
 
 const env = (import.meta as any).env || {};
-const GA4_ID = env.VITE_GA4_ID as string | undefined;
+const GA4_ID = (env.VITE_GA4_ID as string | undefined) || 'G-GFHQ9FJKVQ'; // Ahoroon Website (projectahoroon@gmail.com)
 const CLARITY_ID = env.VITE_CLARITY_ID as string | undefined;
 let started = false;
 
