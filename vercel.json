@@ -12,15 +12,33 @@
     },
     {
       "source": "/product/:id",
-      "destination": "/api"
+      "destination": "/api",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        }
+      ]
     },
     {
       "source": "/category/:id",
-      "destination": "/api"
+      "destination": "/api",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        }
+      ]
     },
     {
       "source": "/dampotto",
-      "destination": "/api"
+      "destination": "/api",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        }
+      ]
     },
     {
       "source": "/api/(.*)",
