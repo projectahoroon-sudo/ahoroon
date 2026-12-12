@@ -1,5 +1,9 @@
 import type { Express, Request, Response } from "express";
 import { Firestore, collection, doc, getDoc, getDocs } from "firebase/firestore";
+import staticImages from "./static-images.json";
+
+// Photos already exported to /public/img/p at build time (name = collection-id-fingerprint.webp).
+const STATIC = new Set<string>(staticImages as string[]);
 
 /**
  * Read-protection for the free-tier Firestore database (50,000 document reads per day, no way to raise it).
@@ -31,6 +35,8 @@ function fingerprint(s: string): string {
 }
 
 export function imgUrl(col: string, id: string, field: string, value: string, index?: number): string {
+  const name = `${col}-${id}-${fingerprint(value)}.webp`;
+  if (STATIC.has(name)) return `/img/p/${name}`;
   const q = `f=${field}${index !== undefined ? `&i=${index}` : ""}&v=${fingerprint(value)}`;
   return `/api/img/${col}/${encodeURIComponent(id)}?${q}`;
 }
