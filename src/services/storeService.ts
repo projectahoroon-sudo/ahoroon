@@ -11,7 +11,7 @@ import {
   serverTimestamp
 } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
-import { Product, Category } from '../types';
+import { Product, Category, Producer, PressCoverage, SliderImage } from '../types';
 import { safeSetItem, safeGetItem } from '../lib/safeStorage';
 
 enum OperationType {
@@ -67,28 +67,57 @@ function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
 }
 export function clearStoreCache() { memo.clear(); }
 
+export interface Catalog {
+  t: number;
+  products: Product[];
+  categories: Category[];
+  producers: Producer[];
+  press: PressCoverage[];
+  sliders: SliderImage[];
+}
+
+/**
+ * The shop reads its catalogue from /api/catalog — one cached response for everyone — instead of reading
+ * every product document from Firestore on every visit (the free-tier database allows only 50,000 reads
+ * a day). If the API is unreachable, fall back to reading Firestore directly.
+ */
+async function loadCatalog(): Promise<Catalog> {
+  try {
+    const r = await fetch('/api/catalog', { headers: { Accept: 'application/json' } });
+    if (!r.ok) throw new Error(`catalog ${r.status}`);
+    const c = await r.json();
+    if (!Array.isArray(c.products)) throw new Error('bad catalog');
+    return c as Catalog;
+  } catch (err) {
+    console.warn('[catalog] API unavailable, reading Firestore directly:', err);
+    if (checkFirestoreDisabled()) throw err;
+    const [ps, cs] = await Promise.all([
+      getDocs(query(collection(db, 'products'), orderBy('createdAt', 'desc'))),
+      getDocs(collection(db, 'categories')),
+    ]);
+    return {
+      t: Date.now(),
+      products: ps.docs.map(d => ({ id: d.id, ...d.data() } as Product)),
+      categories: cs.docs.map(d => { const { id, ...rest } = d.data() as Category; return { ...rest, id: d.id } as Category; }),
+      producers: [], press: [], sliders: [],
+    };
+  }
+}
+
 export const storeService = {
+  getCatalog(): Promise<Catalog> {
+    return cached('catalog', loadCatalog);
+  },
+
   async getProducts(categoryId?: string): Promise<Product[]> {
-    if (checkFirestoreDisabled()) return [];
-    const all = await cached('products_all', async () => {
-      const snapshot = await getDocs(query(collection(db, 'products'), orderBy('createdAt', 'desc')));
-      return snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Product));
-    });
+    const all = (await this.getCatalog()).products;
     if (!categoryId || categoryId === 'all') return [...all];
     const want = categoryId.normalize('NFC');
     return all.filter(p => (p.category || '').normalize('NFC') === want);
   },
 
   async getCategories(): Promise<Category[]> {
-    if (checkFirestoreDisabled()) return [];
-    const list = await cached('categories', async () => {
-      const snapshot = await getDocs(collection(db, 'categories'));
-      return snapshot.docs.map(d => {
-        const { id, ...rest } = d.data() as Category;
-        return { id: d.id, ...rest };
-      });
-    });
-    return [...list];
+    return [...(await this.getCatalog()).categories];
   },
 
   async getProduct(id: string) {
