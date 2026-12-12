@@ -3,7 +3,7 @@ import express from "express";
 import { GoogleGenAI } from "@google/genai";
 import nodemailer from "nodemailer";
 import { initializeApp, getApps } from "firebase/app";
-import { getFirestore, doc as doc2, getDoc as getDoc2, updateDoc, addDoc, collection as collection2, serverTimestamp, onSnapshot, query, orderBy, limit } from "firebase/firestore";
+import { getFirestore, doc as doc3, getDoc as getDoc3, updateDoc, addDoc, collection as collection3, serverTimestamp, onSnapshot, query, orderBy, limit } from "firebase/firestore";
 
 // firebase-applet-config.json
 var firebase_applet_config_default = {
@@ -19,7 +19,130 @@ var firebase_applet_config_default = {
 };
 
 // server/seo.ts
+import { collection as collection2, doc as doc2, getDoc as getDoc2, getDocs as getDocs2 } from "firebase/firestore";
+import { readFileSync } from "fs";
+import { join } from "path";
+
+// server/catalog.ts
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
+var COLS = /* @__PURE__ */ new Set(["products", "producers", "press", "sliders", "settings"]);
+var IMG_FIELDS = {
+  products: ["image", "images"],
+  producers: ["img"],
+  press: ["img"],
+  sliders: ["imageUrl"],
+  settings: ["logoUrl", "footerLogoUrl"]
+};
+function fingerprint(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i += Math.max(1, Math.floor(s.length / 4096))) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36) + s.length.toString(36);
+}
+function imgUrl(col, id, field, value, index) {
+  const q = `f=${field}${index !== void 0 ? `&i=${index}` : ""}&v=${fingerprint(value)}`;
+  return `/api/img/${col}/${encodeURIComponent(id)}?${q}`;
+}
+function clean(col, id, data) {
+  const out = { id, ...data };
+  for (const f of IMG_FIELDS[col] || []) {
+    const v = out[f];
+    if (typeof v === "string" && v.startsWith("data:")) out[f] = imgUrl(col, id, f, v);
+    if (Array.isArray(v)) out[f] = v.map((x, i) => typeof x === "string" && x.startsWith("data:") ? imgUrl(col, id, f, x, i) : x);
+  }
+  if (col === "products") delete out.costPrice;
+  for (const k of Object.keys(out)) {
+    const v = out[k];
+    if (v && typeof v === "object" && typeof v.toMillis === "function") out[k] = v.toMillis();
+  }
+  return out;
+}
+var memo = null;
+var MEMO_MS = 5 * 60 * 1e3;
+async function buildCatalog(db) {
+  const read = async (col) => {
+    try {
+      const snap = await getDocs(collection(db, col));
+      return snap.docs.map((d) => clean(col, d.id, d.data()));
+    } catch (e) {
+      console.error(`[catalog] ${col} failed:`, e.message);
+      return null;
+    }
+  };
+  const [products, categories, producers, press, sliders] = await Promise.all([
+    read("products"),
+    read("categories"),
+    read("producers"),
+    read("press"),
+    read("sliders")
+  ]);
+  if (!products) throw new Error("products unavailable");
+  const byCreated = (a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+  const byOrder = (a, b) => (Number(a.order) || 0) - (Number(b.order) || 0);
+  return JSON.stringify({
+    t: Date.now(),
+    products: products.sort(byCreated),
+    categories: categories || [],
+    producers: (producers || []).sort(byOrder),
+    press: (press || []).sort(byOrder),
+    sliders: (sliders || []).sort(byOrder)
+  });
+}
+function registerCatalogRoutes(app2, getDb) {
+  app2.get("/api/catalog", async (_req, res) => {
+    try {
+      if (!memo || Date.now() - memo.t > MEMO_MS) {
+        const db = getDb();
+        if (!db) throw new Error("db not ready");
+        memo = { t: Date.now(), body: await buildCatalog(db) };
+      }
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=900, stale-while-revalidate=86400, stale-if-error=86400");
+      res.status(200).send(memo.body);
+    } catch (e) {
+      console.error("[catalog] failed:", e.message);
+      if (memo) {
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.setHeader("Cache-Control", "public, max-age=30, s-maxage=120");
+        return res.status(200).send(memo.body);
+      }
+      res.setHeader("Cache-Control", "no-store");
+      res.status(503).json({ error: "catalog unavailable" });
+    }
+  });
+  app2.get("/api/img/:col/:id", async (req, res) => {
+    const col = String(req.params.col);
+    const id = String(req.params.id);
+    const field = String(req.query.f || "");
+    if (!COLS.has(col) || !(IMG_FIELDS[col] || []).includes(field) || id.length > 128) {
+      return res.status(404).end();
+    }
+    try {
+      const db = getDb();
+      if (!db) throw new Error("db not ready");
+      const snap = await getDoc(doc(db, col, id));
+      let v = snap.exists() ? snap.data()[field] : void 0;
+      if (Array.isArray(v)) v = v[Number(req.query.i) || 0];
+      if (typeof v !== "string") return res.status(404).end();
+      if (!v.startsWith("data:")) return res.redirect(301, v);
+      const m = /^data:([^;,]+)(;base64)?,(.*)$/s.exec(v);
+      if (!m || !/^image\//.test(m[1])) return res.status(404).end();
+      const buf = m[2] ? Buffer.from(m[3], "base64") : Buffer.from(decodeURIComponent(m[3]));
+      res.setHeader("Content-Type", m[1]);
+      res.setHeader("Cache-Control", "public, max-age=31536000, s-maxage=31536000, immutable");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.status(200).send(buf);
+    } catch (e) {
+      console.error("[img] failed:", e.message);
+      res.setHeader("Cache-Control", "no-store");
+      res.status(503).end();
+    }
+  });
+}
+
+// server/seo.ts
 var SITE = "https://www.ahoroon.com";
 var DEFAULT_IMAGE = `${SITE}/brand/og-default.jpg`;
 var esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -35,11 +158,22 @@ function packPrice(p) {
 var shellCache = null;
 async function loadShell(req) {
   if (shellCache && Date.now() - shellCache.t < 5 * 60 * 1e3) return shellCache.html;
+  for (const p of [join(process.cwd(), "dist", "index.html")]) {
+    try {
+      const html2 = readFileSync(p, "utf8");
+      if (html2.includes("<!--seo:start-->")) {
+        shellCache = { t: Date.now(), html: html2 };
+        return html2;
+      }
+    } catch {
+    }
+  }
   const host = req.headers["x-forwarded-host"] || req.headers.host;
   const proto = req.headers["x-forwarded-proto"] || "https";
   const r = await fetch(`${proto}://${host}/index.html`, { headers: { "x-ahoroon-shell": "1" } });
   if (!r.ok) throw new Error(`shell ${r.status}`);
   const html = await r.text();
+  if (!html.includes("<!--seo:start-->")) throw new Error("shell not the app page");
   shellCache = { t: Date.now(), html };
   return html;
 }
@@ -92,7 +226,7 @@ function registerSeoRoutes(app2, getDb) {
   app2.get("/product/:id", render(async (req) => {
     const db = getDb();
     if (!db) return null;
-    const snap = await getDoc(doc(db, "products", String(req.params.id)));
+    const snap = await getDoc2(doc2(db, "products", String(req.params.id)));
     if (!snap.exists()) return null;
     const p = snap.data();
     const real = Number(p.price) > 1;
@@ -102,14 +236,14 @@ function registerSeoRoutes(app2, getDb) {
       title: p.name,
       description: desc,
       path: `/product/${snap.id}`,
-      image: p.image,
+      image: typeof p.image === "string" && p.image.startsWith("data:") ? imgUrl("products", snap.id, "image", p.image) : p.image,
       type: "product",
       jsonLd: [{
         "@context": "https://schema.org",
         "@type": "Product",
         name: p.name,
         description: desc,
-        image: p.image && !String(p.image).startsWith("data:") ? [absImage(p.image)] : void 0,
+        image: p.image ? [absImage(String(p.image).startsWith("data:") ? imgUrl("products", snap.id, "image", p.image) : p.image)] : void 0,
         brand: { "@type": "Brand", name: "\u0986\u09B9\u09B0\u09CB\u09A3" },
         ...real ? {
           offers: {
@@ -135,7 +269,7 @@ function registerSeoRoutes(app2, getDb) {
     }
     const db = getDb();
     if (!db) return null;
-    const snap = await getDoc(doc(db, "categories", id));
+    const snap = await getDoc2(doc2(db, "categories", id));
     if (!snap.exists()) return null;
     const c = snap.data();
     return {
@@ -167,7 +301,7 @@ function registerSeoRoutes(app2, getDb) {
     try {
       const db = getDb();
       if (db) {
-        const [cats, prods] = await Promise.all([getDocs(collection(db, "categories")), getDocs(collection(db, "products"))]);
+        const [cats, prods] = await Promise.all([getDocs2(collection2(db, "categories")), getDocs2(collection2(db, "products"))]);
         cats.forEach((c) => urls.push({ loc: `/category/${encodeURIComponent(nfc(c.id))}`, pri: "0.7", freq: "weekly" }));
         prods.forEach((p) => urls.push({ loc: `/product/${p.id}`, pri: "0.8", freq: "weekly" }));
       }
@@ -334,8 +468,8 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
     processingOrders.add(orderId);
     try {
       console.log(`[ORDER_NOTIFICATION] Processing order: ${orderId}`);
-      const orderRef = doc2(db, "orders", orderId);
-      const orderSnap = await getDoc2(orderRef);
+      const orderRef = doc3(db, "orders", orderId);
+      const orderSnap = await getDoc3(orderRef);
       if (!orderSnap.exists()) {
         return { status: 404, error: `Order ${orderId} not found in database.` };
       }
@@ -346,7 +480,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
       }
       let logoUrl = "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=200";
       try {
-        const settingsSnap = await getDoc2(doc2(db, "settings", "general"));
+        const settingsSnap = await getDoc3(doc3(db, "settings", "general"));
         if (settingsSnap.exists()) {
           const settingsData = settingsSnap.data();
           if (settingsData && settingsData.logoUrl) {
@@ -825,7 +959,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
   }
   if (db && opts.enableOrderWatcher) {
     let isInitialOrderSnapshot = true;
-    const recentOrdersQuery = query(collection2(db, "orders"), orderBy("createdAt", "desc"), limit(10));
+    const recentOrdersQuery = query(collection3(db, "orders"), orderBy("createdAt", "desc"), limit(10));
     onSnapshot(recentOrdersQuery, (snapshot) => {
       if (isInitialOrderSnapshot) {
         isInitialOrderSnapshot = false;
@@ -940,7 +1074,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
       let savedToDb = false;
       if (db) {
         try {
-          await addDoc(collection2(db, "contacts"), {
+          await addDoc(collection3(db, "contacts"), {
             name: sanitizedName,
             email: sanitizedEmail,
             subject: sanitizedSubject,
@@ -1207,7 +1341,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
       }
       if (db) {
         try {
-          const orderRef = doc2(db, "orders", orderId);
+          const orderRef = doc3(db, "orders", orderId);
           await updateDoc(orderRef, {
             status: "shipped",
             courier: courierProvider,
@@ -1259,6 +1393,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
     }
   });
   registerSeoRoutes(app2, () => db);
+  registerCatalogRoutes(app2, () => db);
   app2.get("/api/health", (req, res) => {
     res.json({ status: "ok" });
   });
