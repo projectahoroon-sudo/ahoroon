@@ -79,7 +79,9 @@ function AppContent() {
       {!isAdminPath && (
         <>
           <Footer />
-          {!/^\/(product\/|cart|checkout)/.test(location.pathname) && <WhatsAppButton />}
+          {!/^\/(product\/|cart|checkout)/.test(location.pathname) && (
+            <div className={/^\/(category|wishlist)/.test(location.pathname) ? 'hidden md:block' : ''}><WhatsAppButton /></div>
+          )}
           <BottomNav />
         </>
       )}
