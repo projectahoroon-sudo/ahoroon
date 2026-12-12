@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { ArrowRight, Truck, HandCoins, Sprout, Phone, Mountain, Wheat, Droplets, Flower2, Play, X, Newspaper } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Truck, HandCoins, Sprout, Phone, Mountain, Wheat, Droplets, Flower2, Play, X, Newspaper } from 'lucide-react';
 import { ProductCard } from '../components/ProductCard';
 import { storeService } from '../services/storeService';
-import { adminService } from '../services/adminService';
-import { Product, Category, SliderImage, Producer, PressCoverage } from '../types';
+import { Product, Category, Producer, PressCoverage } from '../types';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { categoryImage, categoryShortName, sortCategories } from '../lib/categoryArt';
 import { isBuyable, sortForShop, SHOP, toBn } from '../lib/shop';
@@ -109,7 +108,7 @@ function Hero() {
           initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.7, delay: 0.1, ease: EASE }}
-          className="relative mx-auto w-full max-w-[500px] pb-6 pl-8 pr-4 sm:pl-12"
+          className="relative mx-auto w-full max-w-[500px] pb-6 pl-8 pr-4 sm:pl-12 lg:mr-0 lg:pr-2"
         >
           <div className="arch relative aspect-[4/5] overflow-hidden bg-sand shadow-[0_40px_80px_-40px_rgba(7,63,34,0.55)] ring-8 ring-white">
             <img src="/img/home/hero-rice-800.webp" srcSet="/img/home/hero-rice-420.webp 420w, /img/home/hero-rice-800.webp 800w" sizes="(max-width: 640px) 80vw, 440px"
@@ -129,34 +128,46 @@ function Hero() {
 }
 
 function CategoryRail({ categories }: { categories: Category[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const scroll = (dir: number) => {
+    const el = ref.current;
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: 'smooth' });
+  };
+  const tile = 'w-[34%] shrink-0 snap-start sm:w-[23%] md:w-[18%] lg:w-[calc((100%-6*1.25rem)/7)]';
   return (
-    <section className="container-site pt-14 md:pt-20">
-      <SectionHead kicker="ক্যাটাগরি" title="কী খুঁজছেন আজ?" action={{ to: '/categories', label: 'সব ক্যাটাগরি' }} />
-      {categories.length === 0 ? (
-        <div className="flex gap-3 overflow-hidden md:grid md:grid-cols-7 md:gap-4">
-          {Array.from({ length: 7 }).map((_, i) => <div key={i} className="arch aspect-[4/5] w-[34%] shrink-0 animate-pulse bg-sand md:w-auto" />)}
+    <section className="container-site pt-12 md:pt-16">
+      <div className="mb-7 flex items-end justify-between gap-4 md:mb-9">
+        <div>
+          <p className="eyebrow-rule mb-2">ক্যাটাগরি</p>
+          <h2 className="font-heritage text-[26px] font-semibold leading-snug text-accent-deep md:text-[38px] md:leading-tight">কী খুঁজছেন আজ?</h2>
         </div>
-      ) : (
-        <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-5 md:gap-4 md:overflow-visible md:px-0 lg:grid-cols-7">
-          {categories.map((cat, i) => {
+        <div className="flex shrink-0 items-center gap-2">
+          <button onClick={() => scroll(-1)} aria-label="আগের ক্যাটাগরি" className="hidden h-10 w-10 items-center justify-center rounded-full bg-white text-accent-deep ring-1 ring-sand transition hover:ring-primary/40 md:flex"><ArrowLeft size={18} /></button>
+          <button onClick={() => scroll(1)} aria-label="পরের ক্যাটাগরি" className="hidden h-10 w-10 items-center justify-center rounded-full bg-white text-accent-deep ring-1 ring-sand transition hover:ring-primary/40 md:flex"><ArrowRight size={18} /></button>
+          <Link to="/categories" className="group flex items-center gap-1.5 rounded-full border border-primary/25 px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-white">
+            সব ক্যাটাগরি <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </div>
+      </div>
+      <div ref={ref} className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-2 md:mx-0 md:gap-5 md:px-0">
+        {categories.length === 0
+          ? Array.from({ length: 7 }).map((_, i) => <div key={i} className={cn(tile, 'arch aspect-[4/5] animate-pulse bg-sand')} />)
+          : categories.map(cat => {
             const img = categoryImage(cat);
             return (
-              <motion.div key={cat.id} {...fadeUp} transition={{ ...fadeUp.transition, delay: Math.min(i, 8) * 0.03 }} className="w-[34%] shrink-0 snap-start sm:w-[24%] md:w-auto">
-                <Link to={`/category/${cat.id}`} className="group block text-center">
-                  <span className="arch mx-auto block aspect-[4/5] overflow-hidden bg-sand ring-1 ring-black/5 transition-shadow group-hover:shadow-[0_16px_30px_-18px_rgba(7,63,34,0.6)]">
-                    {img ? (
-                      <img src={img} alt="" loading="lazy" width={360} height={360} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                    ) : (
-                      <span className="flex h-full w-full items-center justify-center text-primary"><CategoryIcon name={cat.icon || 'Tag'} size={30} strokeWidth={1.5} /></span>
-                    )}
-                  </span>
-                  <span className="mt-2.5 block text-[14px] font-medium leading-snug text-accent-deep group-hover:text-primary md:text-[15px]">{categoryShortName(cat)}</span>
-                </Link>
-              </motion.div>
+              <Link key={cat.id} to={`/category/${cat.id}`} className={cn(tile, 'group block text-center')}>
+                <span className="arch mx-auto block aspect-[4/5] overflow-hidden bg-sand ring-1 ring-black/5 transition-shadow group-hover:shadow-[0_16px_30px_-18px_rgba(7,63,34,0.6)]">
+                  {img ? (
+                    <img src={img} alt="" loading="lazy" width={360} height={360} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center text-primary"><CategoryIcon name={cat.icon || 'Tag'} size={30} strokeWidth={1.5} /></span>
+                  )}
+                </span>
+                <span className="mt-2.5 block text-[14px] font-medium leading-snug text-accent-deep group-hover:text-primary md:text-[15px]">{categoryShortName(cat)}</span>
+              </Link>
             );
           })}
-        </div>
-      )}
+      </div>
     </section>
   );
 }
@@ -188,7 +199,7 @@ function DampottoFeature() {
         <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-honey/20 blur-3xl" />
         <div className="relative z-10 p-7 sm:p-10 lg:p-14">
           <span className="inline-block rounded-full bg-honey px-3 py-1 text-xs font-semibold text-accent-deep">নতুন সংযোজন</span>
-          <h2 className="mt-4 font-heritage text-3xl font-semibold leading-tight md:text-[42px]">দাম্পত্য আচার</h2>
+          <h2 className="mt-4 font-heritage text-3xl font-semibold leading-tight text-white md:text-[42px]">দাম্পত্য আচার</h2>
           <p className="mt-4 max-w-md text-[16px] leading-relaxed text-white/85">
             বুনো গাছের শেকড়, বীজ, নির্যাস আর বনের কাঁচা মধু — পুরোনো দিনের ভেষজ ধারায় হাতে বানানো এক বিশেষ আচার।
           </p>
@@ -317,43 +328,9 @@ function VideoFeature() {
   );
 }
 
-function CampaignStrip({ sliders }: { sliders: SliderImage[] }) {
-  const [i, setI] = useState(0);
-  const reduce = useReducedMotion();
-  useEffect(() => {
-    if (sliders.length < 2 || reduce) return;
-    const t = setInterval(() => setI(v => (v + 1) % sliders.length), 5000);
-    return () => clearInterval(t);
-  }, [sliders.length, reduce]);
-  if (!sliders.length) return null;
-  const s = sliders[Math.min(i, sliders.length - 1)];
-  const img = (
-    <AnimatePresence mode="wait">
-      <motion.img key={s.id} src={s.imageUrl} alt={s.title || 'আহরোণ ক্যাম্পেইন'} loading="lazy"
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}
-        className="h-full w-full object-cover" />
-    </AnimatePresence>
-  );
-  return (
-    <section className="container-site pt-16 md:pt-24">
-      <div className="relative aspect-[1200/509] overflow-hidden rounded-[1.75rem] bg-sand ring-1 ring-sand">
-        {s.link ? <Link to={s.link} className="block h-full">{img}</Link> : img}
-        {sliders.length > 1 && (
-          <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5 rounded-full bg-black/25 px-2.5 py-1.5 backdrop-blur">
-            {sliders.map((_, k) => (
-              <button key={k} onClick={() => setI(k)} aria-label={`ব্যানার ${toBn(k + 1)}`} className={cn('h-2 rounded-full transition-all', k === i ? 'w-5 bg-white' : 'w-2 bg-white/60')} />
-            ))}
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
 export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [sliders, setSliders] = useState<SliderImage[]>([]);
   const [producers, setProducers] = useState<Producer[]>([]);
   const [press, setPress] = useState<PressCoverage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -377,19 +354,15 @@ export default function Home() {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const [p, c, s, pr, ps] = await Promise.all([
-        storeService.getProducts().catch(() => [] as Product[]),
-        storeService.getCategories().catch(() => [] as Category[]),
-        adminService.getSliders().catch(() => [] as SliderImage[]),
-        adminService.getProducers().catch(() => [] as Producer[]),
-        adminService.getPress().catch(() => [] as PressCoverage[]),
-      ]);
+      const cat = await storeService.getCatalog().catch(() => null);
       if (!alive) return;
-      setProducts(p || []);
-      setCategories(sortCategories(c || []));
-      setSliders([...(s || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)));
-      setProducers(pr || []);
-      setPress(ps || []);
+      if (cat) {
+        const counts = new Set(cat.products.map(p => (p.category || '').normalize('NFC')));
+        setProducts(cat.products);
+        setCategories(sortCategories(cat.categories.filter(c => counts.has(c.id.normalize('NFC')))));
+        setProducers(cat.producers);
+        setPress(cat.press);
+      }
       setLoading(false);
     })();
     return () => { alive = false; };
@@ -415,7 +388,6 @@ export default function Home() {
       <DampottoFeature />
       <Pillars />
       <Story producer={producers[0]} press={press[0]} />
-      <CampaignStrip sliders={sliders} />
 
       {comingSoon.length > 0 && (
         <section className="container-site pt-16 md:pt-24">

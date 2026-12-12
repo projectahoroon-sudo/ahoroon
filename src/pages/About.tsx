@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight, Sprout, HandHeart, ShieldCheck, Newspaper, Play } from 'lucide-react';
-import { adminService } from '../services/adminService';
+import { storeService } from '../services/storeService';
 import { Producer, PressCoverage } from '../types';
 import { usePageMeta } from '../lib/seo';
 
@@ -20,8 +20,7 @@ export default function About() {
   });
 
   useEffect(() => {
-    adminService.getProducers().then(p => p && setProducers(p)).catch(() => {});
-    adminService.getPress().then(p => p && setPress(p)).catch(() => {});
+    storeService.getCatalog().then(c => { setProducers(c.producers); setPress(c.press); }).catch(() => {});
   }, []);
 
   const founder = producers[0];
