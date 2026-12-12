@@ -204,6 +204,13 @@ function inject(html, m) {
   if (start === -1 || end === -1) return html;
   return html.slice(0, start) + "<!--seo:start-->\n    " + block + "\n    " + html.slice(end);
 }
+function shellStatus() {
+  try {
+    return readFileSync(join(process.cwd(), "dist", "index.html"), "utf8").includes("<!--seo:start-->") ? "file" : "file-without-marker";
+  } catch {
+    return "fetch";
+  }
+}
 function registerSeoRoutes(app2, getDb) {
   const send = (res, html, maxAge = 600) => {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -220,7 +227,9 @@ function registerSeoRoutes(app2, getDb) {
       console.error("[seo] render failed:", e);
       if (shell) return send(res, shell, 60);
       res.setHeader("Cache-Control", "no-store");
-      res.redirect(302, `/?r=${encodeURIComponent(req.originalUrl)}`);
+      const q = new URLSearchParams(req.query);
+      q.set("s", "1");
+      res.redirect(302, `${req.path}?${q.toString()}`);
     }
   };
   app2.get("/product/:id", render(async (req) => {
@@ -231,7 +240,7 @@ function registerSeoRoutes(app2, getDb) {
     const p = snap.data();
     const real = Number(p.price) > 1;
     const inStock = p.stock === void 0 || Number(p.stock) > 0;
-    const desc = p.description || `${p.name} \u2014 \u0986\u09B9\u09B0\u09CB\u09A3 \u09A5\u09C7\u0995\u09C7 \u0995\u09BF\u09A8\u09C1\u09A8\u0964 \u09B8\u09BE\u09B0\u09BE\u09A6\u09C7\u09B6\u09C7 \u0995\u09CD\u09AF\u09BE\u09B6 \u0985\u09A8 \u09A1\u09C7\u09B2\u09BF\u09AD\u09BE\u09B0\u09BF\u0964`;
+    const desc = String(p.description || "").replace(/[*#]/g, "") || `${p.name} \u2014 \u0986\u09B9\u09B0\u09CB\u09A3 \u09A5\u09C7\u0995\u09C7 \u0995\u09BF\u09A8\u09C1\u09A8\u0964 \u09B8\u09BE\u09B0\u09BE\u09A6\u09C7\u09B6\u09C7 \u0995\u09CD\u09AF\u09BE\u09B6 \u0985\u09A8 \u09A1\u09C7\u09B2\u09BF\u09AD\u09BE\u09B0\u09BF\u0964`;
     return {
       title: p.name,
       description: desc,
@@ -1395,7 +1404,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
   registerSeoRoutes(app2, () => db);
   registerCatalogRoutes(app2, () => db);
   app2.get("/api/health", (req, res) => {
-    res.json({ status: "ok" });
+    res.json({ status: "ok", shell: shellStatus() });
   });
   return app2;
 }
