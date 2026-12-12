@@ -89,7 +89,11 @@ async function loadCatalog(): Promise<Catalog> {
     if (!Array.isArray(c.products)) throw new Error('bad catalog');
     return c as Catalog;
   } catch (err) {
-    console.warn('[catalog] API unavailable, reading Firestore directly:', err);
+    console.warn('[catalog] API unavailable, using the saved snapshot:', err);
+    try {
+      const r = await fetch('/catalog-snapshot.json');
+      if (r.ok) return (await r.json()) as Catalog;
+    } catch { /* fall through */ }
     if (checkFirestoreDisabled()) throw err;
     const [ps, cs] = await Promise.all([
       getDocs(query(collection(db, 'products'), orderBy('createdAt', 'desc'))),
