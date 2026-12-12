@@ -5,7 +5,6 @@ import { LoyaltyProvider } from './context/LoyaltyContext';
 import { TopNav, BottomNav } from './components/Navigation';
 import { ScrollToTop } from './components/ScrollToTop';
 import { Footer } from './components/Footer';
-import { WhyUnique } from './components/WhyUnique';
 import { WhatsAppButton } from './components/WhatsAppButton';
 const Home = lazy(() => import('./pages/Home'));
 const ProductDetail = lazy(() => import('./pages/ProductDetail'));
@@ -20,14 +19,13 @@ const Admin = lazy(() => import('./pages/Admin'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const RefundPolicy = lazy(() => import('./pages/RefundPolicy'));
 const DeliveryPolicy = lazy(() => import('./pages/DeliveryPolicy'));
-const Products = lazy(() => import('./pages/Products'));
 const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
 import { motion, AnimatePresence } from 'motion/react';
 
-import { Preloader } from './components/Preloader';
 import DampottoLanding from './pages/landing/DampottoLanding';
 import { initMetaPixel, trackPixel } from './lib/metaPixel';
+import { initAnalytics, trackPageView } from './lib/analytics';
 
 // Campaign landing pages: no preloader, no site header/footer, fastest possible first paint.
 const LANDING_PAGES: Record<string, ComponentType> = {
@@ -42,12 +40,15 @@ function AppContent() {
   // Meta Pixel: first PageView comes from init; later route changes send their own PageView.
   useEffect(() => {
     if (isAdminPath) return;
-    if (firstView.current) { firstView.current = false; initMetaPixel(); return; }
+    // Let the page set its <title> first, then record the view.
+    const t = window.setTimeout(() => trackPageView(location.pathname + location.search), 300);
+    if (firstView.current) { firstView.current = false; initMetaPixel(); initAnalytics(); return () => window.clearTimeout(t); }
     trackPixel('PageView');
+    return () => window.clearTimeout(t);
   }, [location.pathname, isAdminPath]);
 
   return (
-    <div className="min-h-screen border-none bg-surface pb-20 md:pb-0 font-sans selection:bg-primary selection:text-white flex flex-col">
+    <div className="min-h-screen bg-surface pb-16 md:pb-0 font-sans selection:bg-primary selection:text-white flex flex-col">
       {!isAdminPath && <TopNav />}
       <main className="flex-1 flex flex-col">
         <Suspense fallback={<PageFallback />}>
@@ -63,7 +64,7 @@ function AppContent() {
             <Route path="/profile" element={<PageWrapper><Profile /></PageWrapper>} />
             <Route path="/wishlist" element={<PageWrapper><Wishlist /></PageWrapper>} />
             <Route path="/admin" element={<PageWrapper><Admin /></PageWrapper>} />
-            <Route path="/products" element={<PageWrapper><Products /></PageWrapper>} />
+            <Route path="/products" element={<Navigate to="/category/all" replace />} />
             <Route path="/about" element={<PageWrapper><About /></PageWrapper>} />
             <Route path="/contact" element={<PageWrapper><Contact /></PageWrapper>} />
             <Route path="/privacy-policy" element={<PageWrapper><PrivacyPolicy /></PageWrapper>} />
@@ -77,9 +78,10 @@ function AppContent() {
       </main>
       {!isAdminPath && (
         <>
-          {location.pathname !== '/products' && location.pathname !== '/contact' && <WhyUnique />}
           <Footer />
-          <WhatsAppButton />
+          {!/^\/(product\/|cart|checkout)/.test(location.pathname) && (
+            <div className={/^\/(category|wishlist)/.test(location.pathname) ? 'hidden md:block' : ''}><WhatsAppButton /></div>
+          )}
           <BottomNav />
         </>
       )}
@@ -97,7 +99,6 @@ export default function App() {
 
 function Shell() {
   const location = useLocation();
-  const [isLoaded, setIsLoaded] = useState(false);
   const Landing = LANDING_PAGES[location.pathname.replace(/\/+$/, '').toLowerCase()];
   if (Landing) return <Landing />;
 
@@ -106,10 +107,7 @@ function Shell() {
       <ScrollToTop />
       <CartProvider>
         <LoyaltyProvider>
-          <AnimatePresence mode="wait">
-            {!isLoaded && <Preloader onComplete={() => setIsLoaded(true)} />}
-          </AnimatePresence>
-          {isLoaded && <AppContent />}
+          <AppContent />
         </LoyaltyProvider>
       </CartProvider>
     </>

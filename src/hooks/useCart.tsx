@@ -1,5 +1,7 @@
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { CartItem, Product } from '../types';
+import { trackPixel } from '../lib/metaPixel';
+import { gaEvent } from '../lib/analytics';
 
 interface CartContextType {
   cart: CartItem[];
@@ -11,12 +13,31 @@ interface CartContextType {
   totalPrice: number;
 }
 
+const CART_KEY = 'ahoroon_cart_v1';
+
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    try {
+      const raw = localStorage.getItem(CART_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list.filter((i: any) => i && i.id && Number(i.cartQuantity) > 0) : [];
+    } catch { return []; }
+  });
+
+  // Keep the bag across page reloads (photos stored as data-URLs are left out to stay within storage limits).
+  useEffect(() => {
+    try {
+      const slim = cart.map(({ images, description, ...i }) => ({ ...i, image: i.image?.startsWith('data:') ? '' : i.image }));
+      localStorage.setItem(CART_KEY, JSON.stringify(slim));
+    } catch { /* storage full or blocked — bag still works for this visit */ }
+  }, [cart]);
 
   const addToCart = (product: Product, quantity = 1, options?: { size?: string; color?: string }) => {
+    const value = Math.round(Number(product.price) * quantity);
+    trackPixel('AddToCart', { content_ids: [product.id], content_name: product.name, content_type: 'product', value, currency: 'BDT' });
+    gaEvent('add_to_cart', { currency: 'BDT', value, items: [{ item_id: product.id, item_name: product.name, price: product.price, quantity }] });
     setCart(prev => {
       const existing = prev.find(item => 
         item.id === product.id && 
@@ -59,8 +80,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clearCart = () => setCart([]);
 
-  const cartCount = cart.reduce((acc, item) => acc + item.cartQuantity, 0);
-  const totalPrice = cart.reduce((acc, item) => acc + (item.price * item.cartQuantity), 0);
+  const cartCount = cart.length;
+  const totalPrice = Math.round(cart.reduce((acc, item) => acc + (item.price * item.cartQuantity), 0));
 
   return (
     <CartContext.Provider value={{ cart, addToCart, removeFromCart, updateQuantity, clearCart, cartCount, totalPrice }}>

@@ -160,14 +160,14 @@ export default function Contact() {
 
             {/* Social media presence indicator */}
             <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
-              <span className="font-bold uppercase tracking-wider">Social Presence</span>
-              <span className="text-[#005900] font-bold">@ahoroonbd</span>
+              <span className="font-bold uppercase tracking-wider">সোশ্যাল মিডিয়া</span>
+              <span className="text-[#0B6335] font-bold">@ahoroonbd</span>
             </div>
           </div>
 
           {/* Interactive Trust/Safety Callout */}
-          <div className="bg-[#005900]/5 border border-[#005900]/10 p-6 rounded-2xl text-slate-700 space-y-2 text-xs md:text-sm">
-            <h4 className="font-bold text-[#005900] flex items-center gap-1.5">
+          <div className="bg-[#0B6335]/5 border border-[#0B6335]/10 p-6 rounded-2xl text-slate-700 space-y-2 text-xs md:text-sm">
+            <h4 className="font-bold text-[#0B6335] flex items-center gap-1.5">
               <Globe size={16} />
               আমরা শতভাগ ভেজালমুক্ত নিশ্চিত করি
             </h4>
@@ -201,7 +201,7 @@ export default function Contact() {
                 </p>
                 <button
                   onClick={() => setSuccess(false)}
-                  className="mt-4 px-6 py-2.5 bg-[#005900] text-white text-xs font-bold rounded-xl shadow-md hover:bg-[#004000] cursor-pointer transition-colors"
+                  className="mt-4 px-6 py-2.5 bg-[#0B6335] text-white text-xs font-bold rounded-xl shadow-md hover:bg-[#004000] cursor-pointer transition-colors"
                 >
                   আরেকটি বার্তা পাঠান
                 </button>
@@ -244,7 +244,7 @@ export default function Contact() {
                     placeholder="যেমন: আহসান হাবীব"
                     value={formData.name}
                     onChange={handleChange}
-                    className="w-full bg-slate-50/50 border border-slate-100 rounded-2xl px-4 py-3 text-sm focus:bg-white focus:outline-none focus:border-[#005900]/50 focus:ring-4 focus:ring-[#005900]/5 transition-all"
+                    className="w-full bg-slate-50/50 border border-slate-100 rounded-2xl px-4 py-3 text-sm focus:bg-white focus:outline-none focus:border-[#0B6335]/50 focus:ring-4 focus:ring-[#0B6335]/5 transition-all"
                   />
                 </div>
 
@@ -259,7 +259,7 @@ export default function Contact() {
                     placeholder="যেমন: ahsan@gmail.com"
                     value={formData.email}
                     onChange={handleChange}
-                    className="w-full bg-slate-50/50 border border-slate-100 rounded-2xl px-4 py-3 text-sm focus:bg-white focus:outline-none focus:border-[#005900]/50 focus:ring-4 focus:ring-[#005900]/5 transition-all"
+                    className="w-full bg-slate-50/50 border border-slate-100 rounded-2xl px-4 py-3 text-sm focus:bg-white focus:outline-none focus:border-[#0B6335]/50 focus:ring-4 focus:ring-[#0B6335]/5 transition-all"
                   />
                 </div>
 
@@ -273,7 +273,7 @@ export default function Contact() {
                     placeholder="যেমন: পাইকারি অর্ডারের তথ্য"
                     value={formData.subject}
                     onChange={handleChange}
-                    className="w-full bg-slate-50/50 border border-slate-100 rounded-2xl px-4 py-3 text-sm focus:bg-white focus:outline-none focus:border-[#005900]/50 focus:ring-4 focus:ring-[#005900]/5 transition-all"
+                    className="w-full bg-slate-50/50 border border-slate-100 rounded-2xl px-4 py-3 text-sm focus:bg-white focus:outline-none focus:border-[#0B6335]/50 focus:ring-4 focus:ring-[#0B6335]/5 transition-all"
                   />
                 </div>
 
@@ -288,7 +288,7 @@ export default function Contact() {
                     placeholder="এখানে আপনার জিজ্ঞাসা বিস্তারিত লিখুন (অন্তত ১০টি অক্ষর)..."
                     value={formData.message}
                     onChange={handleChange}
-                    className="w-full bg-slate-50/50 border border-slate-100 rounded-2xl px-4 py-3 text-sm focus:bg-white focus:outline-none focus:border-[#005900]/50 focus:ring-4 focus:ring-[#005900]/5 transition-all resize-none"
+                    className="w-full bg-slate-50/50 border border-slate-100 rounded-2xl px-4 py-3 text-sm focus:bg-white focus:outline-none focus:border-[#0B6335]/50 focus:ring-4 focus:ring-[#0B6335]/5 transition-all resize-none"
                   />
                 </div>
 
@@ -296,7 +296,7 @@ export default function Contact() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-[#005900] text-white hover:bg-[#004000] border-b-[3px] border-b-[#003000] rounded-2xl py-4.5 font-bold text-xs md:text-sm tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer transform active:translate-y-[1px] disabled:opacity-50 disabled:pointer-events-none"
+                  className="w-full bg-[#0B6335] text-white hover:bg-[#004000] border-b-[3px] border-b-[#003000] rounded-2xl py-4.5 font-bold text-xs md:text-sm tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer transform active:translate-y-[1px] disabled:opacity-50 disabled:pointer-events-none"
                 >
                   {loading ? (
                     <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -330,7 +330,7 @@ export default function Contact() {
             href="https://maps.google.com/?q=Bosila,Mohammadpur,Dhaka"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 bg-[#005900] text-white hover:bg-[#004000] px-5 py-2.5 rounded-xl font-bold text-xs transition-colors shadow-sm self-start md:self-auto cursor-pointer"
+            className="inline-flex items-center gap-1.5 bg-[#0B6335] text-white hover:bg-[#004000] px-5 py-2.5 rounded-xl font-bold text-xs transition-colors shadow-sm self-start md:self-auto cursor-pointer"
           >
             <span>গুগল ম্যাপে দেখুন</span>
             <Globe size={14} />

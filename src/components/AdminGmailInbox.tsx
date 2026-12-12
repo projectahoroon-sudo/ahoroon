@@ -218,8 +218,8 @@ export default function AdminGmailInbox({ orders }: AdminGmailInboxProps) {
     try {
       const formattedHtml = `
         <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #334155; padding: 20px;">
-          <div style="border-bottom: 2px solid #005900; padding-bottom: 12px; margin-bottom: 20px;">
-            <h2 style="color: #005900; margin: 0;">আহরোণ (Ahoroon)</h2>
+          <div style="border-bottom: 2px solid #0B6335; padding-bottom: 12px; margin-bottom: 20px;">
+            <h2 style="color: #0B6335; margin: 0;">আহরোণ (Ahoroon)</h2>
           </div>
           <div style="white-space: pre-wrap; font-size: 14px;">${composeBody}</div>
           <div style="margin-top: 30px; padding-top: 15px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #94a3b8;">
@@ -385,7 +385,7 @@ export default function AdminGmailInbox({ orders }: AdminGmailInboxProps) {
                           </div>
                           <p className="text-xs text-slate-600 font-medium mt-0.5">{customerName}</p>
                         </div>
-                        <span className="font-extrabold text-sm text-[#005900]">৳{total}</span>
+                        <span className="font-extrabold text-sm text-[#0B6335]">৳{total}</span>
                       </div>
 
                       <div className="text-[11px] text-slate-400 flex items-center justify-between">
@@ -425,7 +425,7 @@ export default function AdminGmailInbox({ orders }: AdminGmailInboxProps) {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 pb-4 border-b border-slate-100">
               <div>
                 <h3 className="font-bold text-slate-800 text-lg flex items-center gap-2">
-                  <Mail className="text-[#005900]" size={20} />
+                  <Mail className="text-[#0B6335]" size={20} />
                   <span>Emails in Gmail Inbox</span>
                 </h3>
                 <p className="text-xs text-slate-400">Order receipts and notifications found in your connected Gmail</p>
@@ -443,7 +443,7 @@ export default function AdminGmailInbox({ orders }: AdminGmailInboxProps) {
                 <button
                   onClick={() => handleOpenCompose()}
                   disabled={!token}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#005900] hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0B6335] hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all cursor-pointer disabled:opacity-50"
                 >
                   <Send size={13} />
                   <span>Compose Email</span>
@@ -467,7 +467,7 @@ export default function AdminGmailInbox({ orders }: AdminGmailInboxProps) {
             <div className="flex-1 overflow-y-auto space-y-2.5 max-h-[500px] pr-1">
               {!token ? (
                 <div className="py-16 text-center space-y-3">
-                  <div className="w-12 h-12 bg-emerald-50 text-[#005900] rounded-2xl flex items-center justify-center mx-auto">
+                  <div className="w-12 h-12 bg-emerald-50 text-[#0B6335] rounded-2xl flex items-center justify-center mx-auto">
                     <Mail size={24} />
                   </div>
                   <h4 className="font-bold text-slate-700 text-sm">Gmail is not connected</h4>
@@ -477,7 +477,7 @@ export default function AdminGmailInbox({ orders }: AdminGmailInboxProps) {
                 </div>
               ) : loadingEmails ? (
                 <div className="py-16 text-center space-y-3">
-                  <RefreshCw size={24} className="animate-spin text-[#005900] mx-auto" />
+                  <RefreshCw size={24} className="animate-spin text-[#0B6335] mx-auto" />
                   <p className="text-xs text-slate-500 font-semibold">Reading order emails from Gmail...</p>
                 </div>
               ) : filteredEmails.length === 0 ? (
@@ -581,7 +581,7 @@ export default function AdminGmailInbox({ orders }: AdminGmailInboxProps) {
           <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden animate-scale-up">
             <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50">
               <div className="flex items-center gap-2">
-                <Send className="text-[#005900]" size={18} />
+                <Send className="text-[#0B6335]" size={18} />
                 <h3 className="font-bold text-slate-800 text-base">Send Email via Gmail</h3>
               </div>
               <button
@@ -640,7 +640,7 @@ export default function AdminGmailInbox({ orders }: AdminGmailInboxProps) {
                 <button
                   type="submit"
                   disabled={sendingEmail}
-                  className="px-5 py-2 bg-[#005900] hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+                  className="px-5 py-2 bg-[#0B6335] hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
                 >
                   Send via Gmail
                 </button>
@@ -679,7 +679,7 @@ export default function AdminGmailInbox({ orders }: AdminGmailInboxProps) {
               <button
                 onClick={handleExecuteSend}
                 disabled={sendingEmail}
-                className="px-5 py-2 bg-[#005900] hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer"
+                className="px-5 py-2 bg-[#0B6335] hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer"
               >
                 {sendingEmail ? 'Sending...' : 'Confirm & Send'}
               </button>

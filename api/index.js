@@ -3,7 +3,7 @@ import express from "express";
 import { GoogleGenAI } from "@google/genai";
 import nodemailer from "nodemailer";
 import { initializeApp, getApps } from "firebase/app";
-import { getFirestore, doc, getDoc, updateDoc, addDoc, collection, serverTimestamp, onSnapshot, query, orderBy, limit } from "firebase/firestore";
+import { getFirestore, doc as doc3, getDoc as getDoc3, updateDoc, addDoc, collection as collection3, serverTimestamp, onSnapshot, query, orderBy, limit } from "firebase/firestore";
 
 // firebase-applet-config.json
 var firebase_applet_config_default = {
@@ -17,6 +17,324 @@ var firebase_applet_config_default = {
   oAuthClientId: "346591919644-k6dqd7rjcev64mv6m2cfvrvmjiq7iekk.apps.googleusercontent.com",
   recaptchaSiteKey: ""
 };
+
+// server/seo.ts
+import { collection as collection2, doc as doc2, getDoc as getDoc2, getDocs as getDocs2 } from "firebase/firestore";
+import { readFileSync } from "fs";
+import { join } from "path";
+
+// server/catalog.ts
+import { collection, doc, getDoc, getDocs } from "firebase/firestore";
+
+// server/static-images.json
+var static_images_default = ["press-lAmAzYN3aE9EMoOhEFyX-1rg4acq1smn.webp", "producers-V0e0WoI34PCTMkCZMCxG-1wducu61ye7.webp", "products-2D0lXIfBYO6zpyczrXiJ-1p1ih5y2e4n.webp", "products-2Ggv3m1PbRijW3obe67o-1tdxrwr20uj.webp", "products-2bzJr6mZKzyMxlCxYXGL-78jocf21vz.webp", "products-4d7wO5zIhmPePj1eL3DX-birbu62gkb.webp", "products-5RJIgYdBSXFHOSdYu9UI-8ey2n921i3.webp", "products-7xNZsuN2hvD4l8yfLKfk-lk3lf625db.webp", "products-9LEU7POYZjeAnDBFDQnH-1ye0m4h2aq7.webp", "products-Ah3vfJaEjJGopMtS7UXf-vvasqp1vvz.webp", "products-AjfcPaax4xUdEt6anFrR-kza5wj2h2j.webp", "products-Az4guj0NCXyU5MG7ZbWk-aj85my1o5b.webp", "products-BklAUqjigWZJb5QVAqZH-ua6aae2fqb.webp", "products-C59vlI77qH4CYyEOnAMq-1h6ykoc1j5n.webp", "products-DewylFlA5YFGxobDgjks-b17gjs1vpn.webp", "products-EoQq5kwXdvz5WcLxAbre-1aq9w7y2j4b.webp", "products-GbK9LPAhAF1JpnbCyBSZ-o13ygq1qln.webp", "products-HENLlLJaNqVbR1QPWv2Q-1p9kdil17zb.webp", "products-HOruqSJa3ckIDCs97A0Z-3qc3l928db.webp", "products-I7YHYyoGMtoseWqShVL3-13m3vov2i0j.webp", "products-IL15IVPr1SAOdAbi6qYJ-t4ltvg29sz.webp", "products-JL89Rdi3Hmc8ulZewFki-1n5llnl25uj.webp", "products-MDEk6kEy1MEWHYzEgGRK-1q0nygr251j.webp", "products-MLdUjTsrEEH2jCunCzr7-1rpijqz2d47.webp", "products-MfWbIkyvMvZpPDDJsLXy-1mzhjky1ltn.webp", "products-Mu2wjBDG7F7TE0N03xM3-stsn5a22xv.webp", "products-NJwjI4d1PCljiN7yJVfL-1vfudnj1xyb.webp", "products-NQAWq9m1KnlNIzaGdxhP-smp1eu2epb.webp", "products-OlrWS521eALvzLwdt5yA-x4c1in299f.webp", "products-QOnLvY1Jxa6xUTaoycwB-13t2ho720zz.webp", "products-QgRGhEsx9WF4GSwt7HR8-116t3yy2993.webp", "products-RHoMq0MrMbBwssbQB9IT-edoxdo1paj.webp", "products-SILa5ZQxm1KTI5llUOWk-9mmm3d2btv.webp", "products-SJzqFPEjqAg2g3wEtUMO-14sh6j31fej.webp", "products-TcG3l0AYqEGOs8RFhwMu-16luke52g5r.webp", "products-TgFxPafPbwpDLhgdht1C-j7u4kt1ocr.webp", "products-TiW6hXtsYsNr9yWF3mJQ-4idfh327ef.webp", "products-UdZjq4oBmzCutCXbpsTa-y10lpw23pf.webp", "products-VprzT19OtlzXKOexBpND-1162wz2ewj.webp", "products-WzkUfAnuGaCw47jb3XDD-f6b8er1zm7.webp", "products-XUlBUn39yNRojaLNKRIs-rop00z1k3z.webp", "products-XhYZBE3iKfaEd2aZvSUQ-p8cm3x1gez.webp", "products-Xs58vBRdP7y0lPJinRby-xxbnwo2d2b.webp", "products-YAkuIrEpg81SdVIiBaoO-14o1ys51nnn.webp", "products-YX5QBOkNdg9baPhgu6aI-16qjuwt2ki7.webp", "products-Ydt37i3MqX5HauAe24rC-1r5zm7o2a2v.webp", "products-Zwqjn3YSG6dZAaiP7NMN-ffzn3f2xt7.webp", "products-a0BWJvO56l3ehjrs5UrC-1opqw5t1lx3.webp", "products-bot3aiQsVikMxpzqqdIM-1neom231xbz.webp", "products-cH0i3ZbEHvsrhQWADrDk-2q81qq28ab.webp", "products-cdJQMmvGyl3jlci7cCbf-1xeid541ky7.webp", "products-d5RtvFo9Od51FtjgwM0o-ycs9bg20jn.webp", "products-dcZ4DnEe37ddRXjUxSgG-3bx6qh28ff.webp", "products-dqZWCtUkGDonhVa5iB5l-1b1sfju14rb.webp", "products-ePpzIXLQh2zB1yMTxOLw-1qhv9fb1sjr.webp", "products-ffmEQDQtp2HLqOQMLHQp-2fqqlb2fev.webp", "products-fs2UhBCohKIegOYG66Iy-1djlatb28d7.webp", "products-gtUvdJxQ6YqTjQpGACPS-h4ugtp2dg7.webp", "products-iEWYjSWwS8FjKCatbfwW-11g83sj26tv.webp", "products-iQ6yF90BlEnoOCVPga5x-12qpcn2ex7.webp", "products-jy9beLHdSh4F9jmUQBBW-1y2mhzp1cyb.webp", "products-k29LOPhetTWUjHjXrRdy-1i5divu2e0r.webp", "products-k92zQb0DvmL07ymWsaVh-tq026i1vtf.webp", "products-l0tID1ESBakqhQqArxFC-7nrodk262r.webp", "products-lHaharC4qPjNOabjtiYV-1squgfu1ubz.webp", "products-lQItkkY0u4veiccMEUHl-18u41zl27wz.webp", "products-lRvuplzmD194FV7nzd8g-1pa9u4c1zur.webp", "products-loYF5hr2RJ2LC3cEvCKv-1jarb5o22y3.webp", "products-lthoF2gdZ2C3WiB5CIkk-1t45ib825yz.webp", "products-mHkk8Ztu3BYcnfhoGxj7-10g5gzo2agf.webp", "products-mYP5T2X7Igdly8xUAoao-1gic7qv1qqz.webp", "products-nS0yciukxjvtIrFEIKUC-1rcr5hr1sx3.webp", "products-neueOyvDKlSuDbQ66EGg-1u0zslx1akn.webp", "products-nmKkTwB5gbrgBTzaGtCl-1e4w6rj22v7.webp", "products-oUfuHrYdLDwP43JsbPN6-qzim3mtwj.webp", "products-pdSp1M6Zrs9GZxG3VJ8P-s9ro321xa7.webp", "products-rEjBmIxgeuJdRlCOF9Jh-xo9w6x23yz.webp", "products-sMujgB3LQXTavHmlN1Vs-1ld8rbo1zh7.webp", "products-suwHp0nE1dIKb4VPjKdX-16illt62g7j.webp", "products-uECzjx1erJfUBdekGiov-nd8cq92v0r.webp", "products-v1iTBnKQViopAKi0hy5K-1ajktpa1pe3.webp", "products-vKQ4kHhxeCC9UPcKrwIM-1qnv6c52ahr.webp", "products-vXo6gNngPVLImNrIzPBp-np016s1yxr.webp", "products-vnXywgUZoSBuKSU3EoeP-12f35nk24nf.webp", "products-wJDhtmG7ucx7pHCg0eeS-1v2iedk2dvf.webp", "products-waYjCsgtCy2LsAi4ITM6-1ijh12k21pr.webp", "products-wifsJle71AfXfKxUZEBl-i4b20z29cb.webp", "products-xBt5uiHluRobyv78FgpR-1xpjs451suz.webp", "products-xgADO9FyG5zUEGME2K04-1v5bh5q1kx7.webp", "products-z5tkmR3CT4mBmLm7Xlbl-1a47i5b1mh7.webp", "sliders-5VJFtYPunHhLugFdDhTB-bldsz13emn.webp", "sliders-AZFFsePXpll26Rbr44EN-ttrt2x3fin.webp", "sliders-FTWSW5nHEQ3A7qwf1usB-lmrmgp2u2r.webp", "sliders-mnTSc34Dm3Eb8WVgPmR4-33323h3n2j.webp"];
+
+// server/catalog.ts
+var STATIC = new Set(static_images_default);
+var COLS = /* @__PURE__ */ new Set(["products", "producers", "press", "sliders", "settings"]);
+var IMG_FIELDS = {
+  products: ["image", "images"],
+  producers: ["img"],
+  press: ["img"],
+  sliders: ["imageUrl"],
+  settings: ["logoUrl", "footerLogoUrl"]
+};
+function fingerprint(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i += Math.max(1, Math.floor(s.length / 4096))) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36) + s.length.toString(36);
+}
+function imgUrl(col, id, field, value, index) {
+  const name = `${col}-${id}-${fingerprint(value)}.webp`;
+  if (STATIC.has(name)) return `/img/p/${name}`;
+  const q = `f=${field}${index !== void 0 ? `&i=${index}` : ""}&v=${fingerprint(value)}`;
+  return `/api/img/${col}/${encodeURIComponent(id)}?${q}`;
+}
+function clean(col, id, data) {
+  const out = { id, ...data };
+  for (const f of IMG_FIELDS[col] || []) {
+    const v = out[f];
+    if (typeof v === "string" && v.startsWith("data:")) out[f] = imgUrl(col, id, f, v);
+    if (Array.isArray(v)) out[f] = v.map((x, i) => typeof x === "string" && x.startsWith("data:") ? imgUrl(col, id, f, x, i) : x);
+  }
+  if (col === "products") delete out.costPrice;
+  for (const k of Object.keys(out)) {
+    const v = out[k];
+    if (v && typeof v === "object" && typeof v.toMillis === "function") out[k] = v.toMillis();
+  }
+  return out;
+}
+var memo = null;
+var MEMO_MS = 5 * 60 * 1e3;
+async function buildCatalog(db) {
+  const read = async (col) => {
+    try {
+      const snap = await getDocs(collection(db, col));
+      return snap.docs.map((d) => clean(col, d.id, d.data()));
+    } catch (e) {
+      console.error(`[catalog] ${col} failed:`, e.message);
+      return null;
+    }
+  };
+  const [products, categories, producers, press, sliders] = await Promise.all([
+    read("products"),
+    read("categories"),
+    read("producers"),
+    read("press"),
+    read("sliders")
+  ]);
+  if (!products) throw new Error("products unavailable");
+  const byCreated = (a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+  const byOrder = (a, b) => (Number(a.order) || 0) - (Number(b.order) || 0);
+  return JSON.stringify({
+    t: Date.now(),
+    products: products.sort(byCreated),
+    categories: categories || [],
+    producers: (producers || []).sort(byOrder),
+    press: (press || []).sort(byOrder),
+    sliders: (sliders || []).sort(byOrder)
+  });
+}
+function registerCatalogRoutes(app2, getDb) {
+  app2.get("/api/catalog", async (_req, res) => {
+    try {
+      if (!memo || Date.now() - memo.t > MEMO_MS) {
+        const db = getDb();
+        if (!db) throw new Error("db not ready");
+        memo = { t: Date.now(), body: await buildCatalog(db) };
+      }
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=900, stale-while-revalidate=86400, stale-if-error=86400");
+      res.status(200).send(memo.body);
+    } catch (e) {
+      console.error("[catalog] failed:", e.message);
+      if (memo) {
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.setHeader("Cache-Control", "public, max-age=30, s-maxage=120");
+        return res.status(200).send(memo.body);
+      }
+      res.setHeader("Cache-Control", "no-store");
+      res.status(503).json({ error: "catalog unavailable" });
+    }
+  });
+  app2.get("/api/img/:col/:id", async (req, res) => {
+    const col = String(req.params.col);
+    const id = String(req.params.id);
+    const field = String(req.query.f || "");
+    if (!COLS.has(col) || !(IMG_FIELDS[col] || []).includes(field) || id.length > 128) {
+      return res.status(404).end();
+    }
+    try {
+      const db = getDb();
+      if (!db) throw new Error("db not ready");
+      const snap = await getDoc(doc(db, col, id));
+      let v = snap.exists() ? snap.data()[field] : void 0;
+      if (Array.isArray(v)) v = v[Number(req.query.i) || 0];
+      if (typeof v !== "string") return res.status(404).end();
+      if (!v.startsWith("data:")) return res.redirect(301, v);
+      const m = /^data:([^;,]+)(;base64)?,(.*)$/s.exec(v);
+      if (!m || !/^image\//.test(m[1])) return res.status(404).end();
+      const buf = m[2] ? Buffer.from(m[3], "base64") : Buffer.from(decodeURIComponent(m[3]));
+      res.setHeader("Content-Type", m[1]);
+      res.setHeader("Cache-Control", "public, max-age=31536000, s-maxage=31536000, immutable");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.status(200).send(buf);
+    } catch (e) {
+      console.error("[img] failed:", e.message);
+      res.setHeader("Cache-Control", "no-store");
+      res.status(503).end();
+    }
+  });
+}
+
+// server/seo.ts
+var SITE = "https://www.ahoroon.com";
+var DEFAULT_IMAGE = `${SITE}/brand/og-default.jpg`;
+var esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var nfc = (s) => String(s || "").normalize("NFC");
+function absImage(img) {
+  if (!img || img.startsWith("data:")) return DEFAULT_IMAGE;
+  return img.startsWith("http") ? img : `${SITE}${img.startsWith("/") ? "" : "/"}${img}`;
+}
+function packPrice(p) {
+  const size = Number(p.size || p.moq || 1) || 1;
+  return Math.round(Number(p.price) * size);
+}
+var shellCache = null;
+async function loadShell(req) {
+  if (shellCache && Date.now() - shellCache.t < 5 * 60 * 1e3) return shellCache.html;
+  for (const p of [join(process.cwd(), "dist", "index.html")]) {
+    try {
+      const html2 = readFileSync(p, "utf8");
+      if (html2.includes("<!--seo:start-->")) {
+        shellCache = { t: Date.now(), html: html2 };
+        return html2;
+      }
+    } catch {
+    }
+  }
+  const host = req.headers["x-forwarded-host"] || req.headers.host;
+  const proto = req.headers["x-forwarded-proto"] || "https";
+  const r = await fetch(`${proto}://${host}/index.html`, { headers: { "x-ahoroon-shell": "1" } });
+  if (!r.ok) throw new Error(`shell ${r.status}`);
+  const html = await r.text();
+  if (!html.includes("<!--seo:start-->")) throw new Error("shell not the app page");
+  shellCache = { t: Date.now(), html };
+  return html;
+}
+function inject(html, m) {
+  const url = `${SITE}${m.path}`;
+  const image = absImage(m.image);
+  const title = m.title.includes("\u0986\u09B9\u09B0\u09CB\u09A3") ? m.title : `${m.title} | \u0986\u09B9\u09B0\u09CB\u09A3`;
+  const desc = m.description.replace(/\s+/g, " ").trim().slice(0, 300);
+  const block = [
+    `<title>${esc(title)}</title>`,
+    `<meta name="description" content="${esc(desc)}" />`,
+    `<link rel="canonical" href="${esc(url)}" />`,
+    `<meta property="og:type" content="${esc(m.type || "website")}" />`,
+    `<meta property="og:site_name" content="\u0986\u09B9\u09B0\u09CB\u09A3 (Ahoroon)" />`,
+    `<meta property="og:title" content="${esc(title)}" />`,
+    `<meta property="og:description" content="${esc(desc)}" />`,
+    `<meta property="og:url" content="${esc(url)}" />`,
+    `<meta property="og:image" content="${esc(image)}" />`,
+    `<meta property="og:locale" content="bn_BD" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${esc(title)}" />`,
+    `<meta name="twitter:description" content="${esc(desc)}" />`,
+    `<meta name="twitter:image" content="${esc(image)}" />`,
+    ...(m.jsonLd || []).map((j) => `<script type="application/ld+json" data-page-ld>${JSON.stringify(j).replace(/</g, "\\u003c")}</script>`)
+  ].join("\n    ");
+  const start = html.indexOf("<!--seo:start-->");
+  const end = html.indexOf("<!--seo:end-->");
+  if (start === -1 || end === -1) return html;
+  return html.slice(0, start) + "<!--seo:start-->\n    " + block + "\n    " + html.slice(end);
+}
+function shellStatus() {
+  try {
+    return readFileSync(join(process.cwd(), "dist", "index.html"), "utf8").includes("<!--seo:start-->") ? "file" : "file-without-marker";
+  } catch {
+    return "fetch";
+  }
+}
+function registerSeoRoutes(app2, getDb) {
+  const send = (res, html, maxAge = 600) => {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", `public, max-age=0, s-maxage=${maxAge}, stale-while-revalidate=86400`);
+    res.status(200).send(html);
+  };
+  const render = (build) => async (req, res) => {
+    let shell = "";
+    try {
+      shell = await loadShell(req);
+      const meta = await build(req);
+      send(res, meta ? inject(shell, meta) : shell);
+    } catch (e) {
+      console.error("[seo] render failed:", e);
+      if (shell) return send(res, shell, 60);
+      res.setHeader("Cache-Control", "no-store");
+      const q = new URLSearchParams(req.query);
+      q.set("s", "1");
+      res.redirect(302, `${req.path}?${q.toString()}`);
+    }
+  };
+  app2.get("/product/:id", render(async (req) => {
+    const db = getDb();
+    if (!db) return null;
+    const snap = await getDoc2(doc2(db, "products", String(req.params.id)));
+    if (!snap.exists()) return null;
+    const p = snap.data();
+    const real = Number(p.price) > 1;
+    const inStock = p.stock === void 0 || Number(p.stock) > 0;
+    const desc = String(p.description || "").replace(/[*#]/g, "") || `${p.name} \u2014 \u0986\u09B9\u09B0\u09CB\u09A3 \u09A5\u09C7\u0995\u09C7 \u0995\u09BF\u09A8\u09C1\u09A8\u0964 \u09B8\u09BE\u09B0\u09BE\u09A6\u09C7\u09B6\u09C7 \u0995\u09CD\u09AF\u09BE\u09B6 \u0985\u09A8 \u09A1\u09C7\u09B2\u09BF\u09AD\u09BE\u09B0\u09BF\u0964`;
+    return {
+      title: p.name,
+      description: desc,
+      path: `/product/${snap.id}`,
+      image: typeof p.image === "string" && p.image.startsWith("data:") ? imgUrl("products", snap.id, "image", p.image) : p.image,
+      type: "product",
+      jsonLd: [{
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: p.name,
+        description: desc,
+        image: p.image ? [absImage(String(p.image).startsWith("data:") ? imgUrl("products", snap.id, "image", p.image) : p.image)] : void 0,
+        brand: { "@type": "Brand", name: "\u0986\u09B9\u09B0\u09CB\u09A3" },
+        ...real ? {
+          offers: {
+            "@type": "Offer",
+            url: `${SITE}/product/${snap.id}`,
+            priceCurrency: "BDT",
+            price: packPrice(p),
+            availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            itemCondition: "https://schema.org/NewCondition"
+          }
+        } : {}
+      }]
+    };
+  }));
+  app2.get("/category/:id", render(async (req) => {
+    const id = String(req.params.id);
+    if (id === "all") {
+      return {
+        title: "\u09B8\u09AC \u09AA\u09A3\u09CD\u09AF \u2014 \u0996\u09BE\u0981\u099F\u09BF \u099A\u09BE\u09B2, \u09AE\u09B6\u09B2\u09BE, \u09A4\u09C7\u09B2, \u09AE\u09A7\u09C1 \u0993 \u0986\u09B0\u0993",
+        description: "\u0986\u09B9\u09B0\u09CB\u09A3\u09C7\u09B0 \u09B8\u09AC \u09AA\u09A3\u09CD\u09AF \u2014 \u0986\u09A6\u09BF \u099C\u09BE\u09A4\u09C7\u09B0 \u099A\u09BE\u09B2, \u09A6\u09C7\u09B6\u09BF \u09A1\u09BE\u09B2 \u0993 \u09AE\u09B6\u09B2\u09BE, \u0998\u09BE\u09A8\u09BF\u09B0 \u09A4\u09C7\u09B2, \u09AE\u09A7\u09C1, \u0997\u09C1\u09A1\u09BC, \u09B6\u09C1\u099F\u0995\u09BF \u0993 \u0990\u09A4\u09BF\u09B9\u09CD\u09AF\u09AC\u09BE\u09B9\u09C0 \u0996\u09BE\u09AC\u09BE\u09B0\u0964 \u09B8\u09BE\u09B0\u09BE\u09A6\u09C7\u09B6\u09C7 \u0995\u09CD\u09AF\u09BE\u09B6 \u0985\u09A8 \u09A1\u09C7\u09B2\u09BF\u09AD\u09BE\u09B0\u09BF\u0964",
+        path: "/category/all"
+      };
+    }
+    const db = getDb();
+    if (!db) return null;
+    const snap = await getDoc2(doc2(db, "categories", id));
+    if (!snap.exists()) return null;
+    const c = snap.data();
+    return {
+      title: `${c.name} \u2014 \u0986\u09B9\u09B0\u09CB\u09A3`,
+      description: `${c.name} \u2014 \u0995\u09C3\u09B7\u0995 \u0993 \u0995\u09BE\u09B0\u09BF\u0997\u09B0\u09C7\u09B0 \u0995\u09BE\u099B \u09A5\u09C7\u0995\u09C7 \u09B8\u09B0\u09BE\u09B8\u09B0\u09BF \u09B8\u0982\u0997\u09CD\u09B0\u09B9 \u0995\u09B0\u09BE \u0996\u09BE\u0981\u099F\u09BF \u09AA\u09A3\u09CD\u09AF\u0964 \u09B8\u09BE\u09B0\u09BE\u09A6\u09C7\u09B6\u09C7 \u0995\u09CD\u09AF\u09BE\u09B6 \u0985\u09A8 \u09A1\u09C7\u09B2\u09BF\u09AD\u09BE\u09B0\u09BF\u0964`,
+      path: `/category/${encodeURIComponent(snap.id)}`
+    };
+  }));
+  app2.get("/dampotto", render(async () => ({
+    title: "\u09A6\u09BE\u09AE\u09CD\u09AA\u09A4\u09CD\u09AF \u0986\u099A\u09BE\u09B0 \u2014 \u0990\u09A4\u09BF\u09B9\u09CD\u09AF\u09AC\u09BE\u09B9\u09C0 \u09AD\u09C7\u09B7\u099C\u09C7 \u09B9\u09BE\u09A4\u09C7 \u09AC\u09BE\u09A8\u09BE\u09A8\u09CB | \u0986\u09B9\u09B0\u09CB\u09A3",
+    description: "\u09AC\u09C1\u09A8\u09CB \u0997\u09BE\u099B\u09C7\u09B0 \u09B6\u09C7\u0995\u09A1\u09BC, \u09AC\u09C0\u099C, \u09A8\u09BF\u09B0\u09CD\u09AF\u09BE\u09B8 \u0986\u09B0 \u09AC\u09A8\u09C7\u09B0 \u0995\u09BE\u0981\u099A\u09BE \u09AE\u09A7\u09C1 \u2014 \u09AA\u09C1\u09B0\u09CB\u09A8\u09CB \u09A6\u09BF\u09A8\u09C7\u09B0 \u09AD\u09C7\u09B7\u099C \u09A7\u09BE\u09B0\u09BE\u09AF\u09BC \u09B9\u09BE\u09A4\u09C7 \u09AC\u09BE\u09A8\u09BE\u09A8\u09CB \u09A6\u09BE\u09AE\u09CD\u09AA\u09A4\u09CD\u09AF \u0986\u099A\u09BE\u09B0\u0964 \u09E8\u09EB\u09E6 \u0997\u09CD\u09B0\u09BE\u09AE \u09F3\u09E7\u09E7\u09E6\u09E6, \u09B8\u09BE\u09B0\u09BE\u09A6\u09C7\u09B6\u09C7 \u0995\u09CD\u09AF\u09BE\u09B6 \u0985\u09A8 \u09A1\u09C7\u09B2\u09BF\u09AD\u09BE\u09B0\u09BF\u0964",
+    path: "/dampotto",
+    image: "/lp/dampotto/jar-1-960.webp",
+    type: "product"
+  })));
+  app2.get(["/sitemap.xml", "/api/sitemap.xml"], async (_req, res) => {
+    const today = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+    const urls = [
+      { loc: "/", pri: "1.0", freq: "daily" },
+      { loc: "/category/all", pri: "0.9", freq: "daily" },
+      { loc: "/categories", pri: "0.7", freq: "weekly" },
+      { loc: "/dampotto", pri: "0.9", freq: "weekly" },
+      { loc: "/about", pri: "0.6", freq: "monthly" },
+      { loc: "/contact", pri: "0.5", freq: "monthly" },
+      { loc: "/delivery-policy", pri: "0.3", freq: "yearly" },
+      { loc: "/refund-policy", pri: "0.3", freq: "yearly" },
+      { loc: "/privacy-policy", pri: "0.3", freq: "yearly" }
+    ];
+    try {
+      const db = getDb();
+      if (db) {
+        const [cats, prods] = await Promise.all([getDocs2(collection2(db, "categories")), getDocs2(collection2(db, "products"))]);
+        cats.forEach((c) => urls.push({ loc: `/category/${encodeURIComponent(nfc(c.id))}`, pri: "0.7", freq: "weekly" }));
+        prods.forEach((p) => urls.push({ loc: `/product/${p.id}`, pri: "0.8", freq: "weekly" }));
+      }
+    } catch (e) {
+      console.error("[seo] sitemap data failed:", e);
+    }
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((u) => `  <url><loc>${esc(SITE + u.loc)}</loc><lastmod>${today}</lastmod><changefreq>${u.freq}</changefreq><priority>${u.pri}</priority></url>`).join("\n")}
+</urlset>
+`;
+    res.setHeader("Content-Type", "application/xml; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400");
+    res.status(200).send(xml);
+  });
+}
 
 // server/app.ts
 function createApp(opts = {}) {
@@ -167,8 +485,8 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
     processingOrders.add(orderId);
     try {
       console.log(`[ORDER_NOTIFICATION] Processing order: ${orderId}`);
-      const orderRef = doc(db, "orders", orderId);
-      const orderSnap = await getDoc(orderRef);
+      const orderRef = doc3(db, "orders", orderId);
+      const orderSnap = await getDoc3(orderRef);
       if (!orderSnap.exists()) {
         return { status: 404, error: `Order ${orderId} not found in database.` };
       }
@@ -179,7 +497,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
       }
       let logoUrl = "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=200";
       try {
-        const settingsSnap = await getDoc(doc(db, "settings", "general"));
+        const settingsSnap = await getDoc3(doc3(db, "settings", "general"));
         if (settingsSnap.exists()) {
           const settingsData = settingsSnap.data();
           if (settingsData && settingsData.logoUrl) {
@@ -658,7 +976,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
   }
   if (db && opts.enableOrderWatcher) {
     let isInitialOrderSnapshot = true;
-    const recentOrdersQuery = query(collection(db, "orders"), orderBy("createdAt", "desc"), limit(10));
+    const recentOrdersQuery = query(collection3(db, "orders"), orderBy("createdAt", "desc"), limit(10));
     onSnapshot(recentOrdersQuery, (snapshot) => {
       if (isInitialOrderSnapshot) {
         isInitialOrderSnapshot = false;
@@ -773,7 +1091,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
       let savedToDb = false;
       if (db) {
         try {
-          await addDoc(collection(db, "contacts"), {
+          await addDoc(collection3(db, "contacts"), {
             name: sanitizedName,
             email: sanitizedEmail,
             subject: sanitizedSubject,
@@ -1040,7 +1358,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
       }
       if (db) {
         try {
-          const orderRef = doc(db, "orders", orderId);
+          const orderRef = doc3(db, "orders", orderId);
           await updateDoc(orderRef, {
             status: "shipped",
             courier: courierProvider,
@@ -1091,8 +1409,10 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
       res.status(500).json({ error: "\u099F\u09CD\u09B0\u09CD\u09AF\u09BE\u0995\u09BF\u0982 \u0986\u09AA\u09A1\u09C7\u099F \u09AA\u09C7\u09A4\u09C7 \u09B8\u09AE\u09B8\u09CD\u09AF\u09BE \u09B9\u09DF\u09C7\u099B\u09C7\u0964" });
     }
   });
+  registerSeoRoutes(app2, () => db);
+  registerCatalogRoutes(app2, () => db);
   app2.get("/api/health", (req, res) => {
-    res.json({ status: "ok" });
+    res.json({ status: "ok", shell: shellStatus() });
   });
   return app2;
 }

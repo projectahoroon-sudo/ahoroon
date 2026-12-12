@@ -868,8 +868,8 @@ export default function AdminSalesReport({
       {/* Screen Interactive Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-display font-black text-[#005900] flex items-center gap-2">
-            <TrendingUp size={28} className="text-[#005900]" /> Enterprise Sales Reports
+          <h1 className="text-2xl sm:text-3xl font-display font-black text-[#0B6335] flex items-center gap-2">
+            <TrendingUp size={28} className="text-[#0B6335]" /> Enterprise Sales Reports
           </h1>
           <p className="text-gray-500 text-xs sm:text-sm mt-1">A real-time comprehensive view of orders, manual sales, profit margins, and customer retention metrics.</p>
         </div>
@@ -908,7 +908,7 @@ export default function AdminSalesReport({
           {onAddManualSale && (
             <button 
               onClick={onAddManualSale}
-              className="flex items-center gap-2 bg-primary hover:bg-[#005900]/90 text-white px-4 py-2.5 rounded-xl transition-all font-bold text-xs sm:text-sm shadow-md shadow-primary/10"
+              className="flex items-center gap-2 bg-primary hover:bg-[#0B6335]/90 text-white px-4 py-2.5 rounded-xl transition-all font-bold text-xs sm:text-sm shadow-md shadow-primary/10"
             >
               <ShoppingCart size={16} /> Add New Sale
             </button>
@@ -928,7 +928,7 @@ export default function AdminSalesReport({
                 className={cn(
                   "px-3 py-1.5 rounded-xl text-xs font-black transition-all capitalize",
                   dateFilter === preset 
-                    ? "bg-white text-[#005900] shadow-xs" 
+                    ? "bg-white text-[#0B6335] shadow-xs" 
                     : "text-gray-500 hover:text-gray-900"
                 )}
               >
@@ -953,7 +953,7 @@ export default function AdminSalesReport({
               <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Start Date</label>
               <input 
                 type="date"
-                className="w-full bg-white p-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[#005900]/20 transition-all font-semibold text-sm text-gray-700"
+                className="w-full bg-white p-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[#0B6335]/20 transition-all font-semibold text-sm text-gray-700"
                 value={startDate}
                 onChange={e => setStartDate(e.target.value)}
               />
@@ -962,7 +962,7 @@ export default function AdminSalesReport({
               <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">End Date</label>
               <input 
                 type="date"
-                className="w-full bg-white p-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[#005900]/20 transition-all font-semibold text-sm text-gray-700"
+                className="w-full bg-white p-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[#0B6335]/20 transition-all font-semibold text-sm text-gray-700"
                 value={endDate}
                 onChange={e => setEndDate(e.target.value)}
               />
@@ -978,7 +978,7 @@ export default function AdminSalesReport({
               <select 
                 value={filterOrderStatus}
                 onChange={e => setFilterOrderStatus(e.target.value)}
-                className="w-full bg-slate-50 p-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-[#005900]/20 transition-all text-xs font-bold text-gray-600 appearance-none"
+                className="w-full bg-slate-50 p-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-[#0B6335]/20 transition-all text-xs font-bold text-gray-600 appearance-none"
               >
                 <option value="all">All Statuses (সকল স্ট্যাটাস)</option>
                 <option value="pending">Pending</option>
@@ -994,7 +994,7 @@ export default function AdminSalesReport({
               <select 
                 value={filterPaymentStatus}
                 onChange={e => setFilterPaymentStatus(e.target.value)}
-                className="w-full bg-slate-50 p-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-[#005900]/20 transition-all text-xs font-bold text-gray-600 appearance-none"
+                className="w-full bg-slate-50 p-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-[#0B6335]/20 transition-all text-xs font-bold text-gray-600 appearance-none"
               >
                 <option value="all">All Payment Statuses</option>
                 <option value="paid">Paid (পরিশোধিত)</option>
@@ -1007,7 +1007,7 @@ export default function AdminSalesReport({
               <select 
                 value={filterPaymentMethod}
                 onChange={e => setFilterPaymentMethod(e.target.value)}
-                className="w-full bg-slate-50 p-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-[#005900]/20 transition-all text-xs font-bold text-gray-600 appearance-none"
+                className="w-full bg-slate-50 p-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-[#0B6335]/20 transition-all text-xs font-bold text-gray-600 appearance-none"
               >
                 <option value="all">All Payment Methods</option>
                 <option value="cod">Cash on Delivery (COD)</option>
@@ -1023,7 +1023,7 @@ export default function AdminSalesReport({
               <select 
                 value={filterCourier}
                 onChange={e => setFilterCourier(e.target.value)}
-                className="w-full bg-slate-50 p-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-[#005900]/20 transition-all text-xs font-bold text-gray-600 appearance-none"
+                className="w-full bg-slate-50 p-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-[#0B6335]/20 transition-all text-xs font-bold text-gray-600 appearance-none"
               >
                 <option value="all">All Couriers (সকল কুরিয়ার)</option>
                 <option value="steadfast">Steadfast</option>
@@ -1038,7 +1038,7 @@ export default function AdminSalesReport({
               <select 
                 value={filterProduct}
                 onChange={e => setFilterProduct(e.target.value)}
-                className="w-full bg-slate-50 p-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-[#005900]/20 transition-all text-xs font-bold text-gray-600 appearance-none"
+                className="w-full bg-slate-50 p-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-[#0B6335]/20 transition-all text-xs font-bold text-gray-600 appearance-none"
               >
                 <option value="all">All Products (সকল পণ্য)</option>
                 {uniqueProductsList.map(prod => (
@@ -1052,7 +1052,7 @@ export default function AdminSalesReport({
               <select 
                 value={filterCategory}
                 onChange={e => setFilterCategory(e.target.value)}
-                className="w-full bg-slate-50 p-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-[#005900]/20 transition-all text-xs font-bold text-gray-600 appearance-none"
+                className="w-full bg-slate-50 p-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-[#0B6335]/20 transition-all text-xs font-bold text-gray-600 appearance-none"
               >
                 <option value="all">All Categories (সকল ক্যাটাগরি)</option>
                 {categories.map(cat => (
@@ -1389,7 +1389,7 @@ export default function AdminSalesReport({
         <div className="bg-white p-5 sm:p-6 rounded-[2.5rem] border border-gray-100 shadow-xs space-y-4 bg-gradient-to-br from-white to-emerald-50/5">
           <div className="flex items-center justify-between border-b border-gray-50 pb-3">
             <h3 className="font-display font-black text-emerald-800 uppercase tracking-wider text-sm flex items-center gap-2">
-              <TrendingUp size={18} className="text-[#005900]" /> Profit & Cost Margins (লাভ-ক্ষতি রিপোর্ট)
+              <TrendingUp size={18} className="text-[#0B6335]" /> Profit & Cost Margins (লাভ-ক্ষতি রিপোর্ট)
             </h3>
             <span className="text-[10px] font-black bg-emerald-50 text-emerald-700 px-2 py-1 rounded-full border border-emerald-100">Revenue stats</span>
           </div>
@@ -1420,7 +1420,7 @@ export default function AdminSalesReport({
                       <span>৳{c.value.toLocaleString()} ({pct.toFixed(0)}%)</span>
                     </div>
                     <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-[#005900] rounded-full" style={{ width: `${pct}%` }}></div>
+                      <div className="h-full bg-[#0B6335] rounded-full" style={{ width: `${pct}%` }}></div>
                     </div>
                   </div>
                 );
@@ -1546,7 +1546,7 @@ export default function AdminSalesReport({
                 </div>
                 <div className="text-right">
                   <span className="text-xs font-bold text-purple-600 block">{c.ordersCount} orders</span>
-                  <span className="text-xs font-black text-[#005900] block">৳{c.totalSpent.toLocaleString()}</span>
+                  <span className="text-xs font-black text-[#0B6335] block">৳{c.totalSpent.toLocaleString()}</span>
                 </div>
               </div>
             ))}
@@ -1564,7 +1564,7 @@ export default function AdminSalesReport({
         {/* Table Top Header Action Panel */}
         <div className="p-6 border-b border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
           <div>
-            <h3 className="text-lg font-display font-black text-[#005900]">Sales Ledger</h3>
+            <h3 className="text-lg font-display font-black text-[#0B6335]">Sales Ledger</h3>
             <p className="text-gray-400 text-xs mt-1">Found {filteredData.length} total entries matching conditions</p>
           </div>
 
@@ -1576,7 +1576,7 @@ export default function AdminSalesReport({
               placeholder="Search Customer, ID or Phone..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-50 pl-11 pr-4 py-3 rounded-2xl border border-slate-100 text-xs font-semibold text-gray-600 outline-none focus:ring-2 focus:ring-[#005900]/20 focus:bg-white transition-all"
+              className="w-full bg-slate-50 pl-11 pr-4 py-3 rounded-2xl border border-slate-100 text-xs font-semibold text-gray-600 outline-none focus:ring-2 focus:ring-[#0B6335]/20 focus:bg-white transition-all"
             />
           </div>
         </div>

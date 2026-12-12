@@ -347,7 +347,7 @@ export default function Profile() {
             </div>
 
             <div className="bg-white border border-slate-100 rounded-3xl p-5.5 text-center shadow-xs grid-cols-1 col-span-2 md:col-span-1 flex flex-col justify-center">
-              <span className="text-[10px] font-black tracking-widest text-[#005900] uppercase bg-emerald-50 border border-emerald-100/40 rounded-full px-2.5 py-1 w-fit mx-auto leading-none">
+              <span className="text-[10px] font-black tracking-widest text-[#0B6335] uppercase bg-emerald-50 border border-emerald-100/40 rounded-full px-2.5 py-1 w-fit mx-auto leading-none">
                 {loyalty.tier} Club
               </span>
               <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-2">{loyalty.tier} লেভেল সুবিধা</p>
@@ -527,7 +527,7 @@ export default function Profile() {
                     <div className="flex md:flex-col items-center md:items-end justify-between md:justify-center border-t md:border-t-0 border-slate-50 pt-4 md:pt-0 gap-3">
                       <div className="text-right">
                         <span className="text-black font-semibold text-xs text-slate-400 block uppercase tracking-widest font-mono">মোট মূল্য</span>
-                        <span className="text-lg font-black text-[#005900] font-sans">৳{(order.total || 0).toLocaleString()}</span>
+                        <span className="text-lg font-black text-[#0B6335] font-sans">৳{(order.total || 0).toLocaleString()}</span>
                       </div>
                       
                       <Link
@@ -742,7 +742,7 @@ export default function Profile() {
                 <Gift size={20} />
               </div>
               <div className="space-y-1.5">
-                <span className="text-[9px] font-black tracking-widest text-[#005900] uppercase bg-emerald-50 border border-emerald-100/40 rounded px-2 py-0.5">কুপন অফার</span>
+                <span className="text-[9px] font-black tracking-widest text-[#0B6335] uppercase bg-emerald-50 border border-emerald-100/40 rounded px-2 py-0.5">কুপন অফার</span>
                 <h4 className="font-bold text-slate-800 text-sm mt-1">লয়্যালটি পয়েন্ট অফার! প্রথম কেনাকাটায় ৩ গুন বোনাস</h4>
                 <p className="text-xs text-slate-500 leading-relaxed">৩ গুণ বাড়তি পয়েন্ট পেতে এবং ক্লাবের সুবিধাসমূহ উপভোগ করার জন্য আপনার প্রথম কেনাকাটার চেকাউটে <span className="font-mono bg-slate-50 font-extrabold px-1.5 py-0.5 text-slate-900 border border-slate-100 rounded">FIRST3X</span> কুপনটি যুক্ত করতে পারেন।</p>
                 <p className="text-[10px] text-slate-400 font-medium">প্রকাশিত: ঠিক ১ দিন পূর্বে</p>

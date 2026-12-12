@@ -494,7 +494,7 @@ export default function AdminSettings() {
           <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-emerald-50 rounded-2xl flex items-center justify-center text-[#005900] shadow-inner">
+                <div className="w-12 h-12 bg-emerald-50 rounded-2xl flex items-center justify-center text-[#0B6335] shadow-inner">
                   <Mail size={24} />
                 </div>
                 <div>
@@ -508,7 +508,7 @@ export default function AdminSettings() {
                   type="button"
                   onClick={handleTestEmail}
                   disabled={testingEmail || !emailServerStatus.configured}
-                  className="px-4 py-2.5 bg-[#005900] hover:bg-emerald-700 text-white text-xs font-bold rounded-2xl shadow-md transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-4 py-2.5 bg-[#0B6335] hover:bg-emerald-700 text-white text-xs font-bold rounded-2xl shadow-md transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                 >
                   <Send size={14} />
                   <span>{testingEmail ? 'পাঠানো হচ্ছে...' : 'টেস্ট ইমেইল পাঠান'}</span>

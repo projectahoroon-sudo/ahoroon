@@ -10,6 +10,7 @@ import { auth, db } from '../lib/firebase';
 import { collection, addDoc, serverTimestamp, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { getGmailAccessToken } from '../lib/workspaceAuth';
 import { trackPixel } from '../lib/metaPixel';
+import { gaEvent } from '../lib/analytics';
 
 export default function Checkout() {
   const { cart, totalPrice: total, clearCart } = useCart();
@@ -60,8 +61,8 @@ export default function Checkout() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-8 space-y-4">
         <ShoppingBag size={64} className="text-gray-200" />
-        <h2 className="text-xl font-bold text-gray-900">Your cart is empty</h2>
-        <Link to="/" className="button-primary">Start Shopping</Link>
+        <h2 className="text-xl font-bold text-gray-900">আপনার ব্যাগ এখনো খালি</h2>
+        <Link to="/" className="button-primary">কেনাকাটা শুরু করুন</Link>
       </div>
     );
   }
@@ -84,7 +85,19 @@ export default function Checkout() {
 
     try {
       const orderData = {
-        items: cart,
+        // Slim line items: full product objects (with photos) can push the order past Firestore's 1 MB limit.
+        items: cart.map(i => ({
+          id: i.id,
+          name: i.name,
+          price: i.price,
+          cartQuantity: i.cartQuantity,
+          unit: i.unit || '',
+          size: i.size ?? null,
+          category: i.category || '',
+          image: i.image && !i.image.startsWith('data:') ? i.image : '',
+          ...(i.selectedSize ? { selectedSize: i.selectedSize } : {}),
+          ...(i.selectedColor ? { selectedColor: i.selectedColor } : {}),
+        })),
         subtotal: total,
         deliveryCharge: deliveryFee,
         deliveryArea: DELIVERY_AREA_LABEL[deliveryArea],
@@ -182,6 +195,7 @@ export default function Checkout() {
       }
 
       trackPixel('Purchase', { value: grandTotal, currency: 'BDT', num_items: cart.length, content_ids: cart.map(i => i.id), content_type: 'product' }, docRef.id);
+      gaEvent('purchase', { transaction_id: docRef.id, value: grandTotal, currency: 'BDT', shipping: deliveryFee, items: cart.map(i => ({ item_id: i.id, item_name: i.name, price: i.price, quantity: i.cartQuantity })) });
       clearCart();
       navigate(`/order-tracking/${docRef.id}`);
     } catch (err) {
@@ -199,7 +213,7 @@ export default function Checkout() {
           <Link to="/cart" className="p-2 bg-white rounded-xl shadow-sm">
             <ChevronLeft size={20} />
           </Link>
-          <h1 className="text-2xl font-bold font-display">Checkout</h1>
+          <h1 className="text-2xl font-bold font-display">অর্ডার নিশ্চিত করুন</h1>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
@@ -208,22 +222,22 @@ export default function Checkout() {
             <section className="space-y-4">
               <div className="flex items-center gap-2 mb-4">
                 <User size={18} className="text-primary" />
-                <h3 className="text-sm font-bold uppercase tracking-widest text-gray-400">Customer Info</h3>
+                <h3 className="text-sm font-bold uppercase tracking-widest text-gray-400">আপনার তথ্য</h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">Full Name</label>
+                  <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">আপনার নাম</label>
                   <input 
                     required
                     type="text"
                     value={formData.name}
                     onChange={e => setFormData({...formData, name: e.target.value})}
-                    placeholder="e.g. Abir Khan"
+                    placeholder="যেমন: আবির খান"
                     className="w-full bg-white border border-gray-100 rounded-2xl p-4 text-sm focus:border-primary transition-all shadow-sm"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">Phone Number</label>
+                  <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">মোবাইল নম্বর</label>
                   <input 
                     required
                     type="tel"
@@ -235,7 +249,7 @@ export default function Checkout() {
                 </div>
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">Email (Optional)</label>
+                <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">ইমেইল (ঐচ্ছিক)</label>
                 <input 
                   type="email"
                   value={formData.email}
@@ -249,14 +263,14 @@ export default function Checkout() {
             <section className="space-y-4">
               <div className="flex items-center gap-2 mb-4">
                 <Truck size={18} className="text-primary" />
-                <h3 className="text-sm font-bold uppercase tracking-widest text-gray-400">Delivery Address</h3>
+                <h3 className="text-sm font-bold uppercase tracking-widest text-gray-400">ডেলিভারির ঠিকানা</h3>
               </div>
               <textarea 
                 required
                 rows={3}
                 value={formData.address}
                 onChange={e => setFormData({...formData, address: e.target.value})}
-                placeholder="Full address where you want to receive the order"
+                placeholder="বাসা/রোড, এলাকা, থানা, জেলা"
                 className="w-full bg-white border border-gray-100 rounded-2xl p-4 text-sm focus:border-primary transition-all shadow-sm resize-none"
               />
               <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="ডেলিভারি এলাকা">
@@ -275,7 +289,7 @@ export default function Checkout() {
             <section className="space-y-4">
               <div className="flex items-center gap-2 mb-4">
                 <CreditCard size={18} className="text-primary" />
-                <h3 className="text-sm font-bold uppercase tracking-widest text-gray-400">Payment Method</h3>
+                <h3 className="text-sm font-bold uppercase tracking-widest text-gray-400">মূল্য পরিশোধ</h3>
               </div>
               <div className="p-4 bg-primary/5 border-2 border-primary rounded-2xl flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -283,8 +297,8 @@ export default function Checkout() {
                     <Truck className="text-primary" size={20} />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-gray-900">Cash on Delivery</h4>
-                    <p className="text-[10px] text-gray-500 font-bold uppercase">Pay when you receive</p>
+                    <h4 className="text-sm font-bold text-gray-900">ক্যাশ অন ডেলিভারি</h4>
+                    <p className="text-[10px] text-gray-500 font-bold uppercase">পণ্য হাতে পেয়ে মূল্য দিন</p>
                   </div>
                 </div>
                 <div className="w-6 h-6 bg-primary rounded-full flex items-center justify-center">
@@ -297,7 +311,7 @@ export default function Checkout() {
           {/* Order Summary */}
           <div className="space-y-8">
             <div className="glass-card p-8 space-y-6">
-              <h3 className="text-sm font-bold uppercase tracking-widest text-gray-400">Order Summary</h3>
+              <h3 className="text-sm font-bold uppercase tracking-widest text-gray-400">অর্ডারের হিসাব</h3>
               <div className="space-y-4">
                 {cart.map((item) => (
                   <div key={item.id} className="flex justify-between items-center group">
@@ -317,7 +331,7 @@ export default function Checkout() {
 
               <div className="pt-6 border-t border-gray-100 space-y-3">
                 <div className="flex justify-between text-sm text-gray-500 font-medium uppercase tracking-tight">
-                  <p>Subtotal</p>
+                  <p>পণ্যের মূল্য</p>
                   <p>৳{total}</p>
                 </div>
                 <div className="flex justify-between text-sm text-gray-500 font-medium uppercase tracking-tight">
@@ -325,7 +339,7 @@ export default function Checkout() {
                   <p className="text-primary">৳{deliveryFee}</p>
                 </div>
                 <div className="flex justify-between items-end pt-4">
-                  <p className="text-lg font-bold text-gray-900 uppercase">Total Amount</p>
+                  <p className="text-lg font-bold text-gray-900 uppercase">সর্বমোট</p>
                   <p className="text-3xl font-black text-primary">৳{grandTotal}</p>
                 </div>
               </div>
@@ -336,8 +350,8 @@ export default function Checkout() {
                     <ShieldCheck size={20} />
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-gray-900">Loyalty Points</h4>
-                    <p className="text-[10px] text-gray-500">You will earn <span className="text-primary font-bold">{Math.floor(total / 100)} points</span></p>
+                    <h4 className="text-xs font-bold text-gray-900">লয়্যালটি পয়েন্ট</h4>
+                    <p className="text-[10px] text-gray-500">এই অর্ডারে পাবেন <span className="text-primary font-bold">{Math.floor(total / 100)} points</span></p>
                   </div>
                 </div>
               ) : (

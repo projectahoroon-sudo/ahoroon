@@ -39,8 +39,8 @@ export default function OrderTracking() {
 
   }, [orderId]);
 
-  if (loading) return <div className="p-8 text-center">Loading order...</div>;
-  if (!order) return <div className="p-8 text-center uppercase font-bold text-slate-600">Order not found</div>;
+  if (loading) return <div className="p-8 text-center">অর্ডারের তথ্য আনা হচ্ছে…</div>;
+  if (!order) return <div className="p-8 text-center uppercase font-bold text-slate-600">অর্ডারটি খুঁজে পাওয়া যায়নি</div>;
 
   const currentStepIndex = STATUS_STEPS.findIndex(s => s.id === order.status);
 
@@ -65,7 +65,7 @@ export default function OrderTracking() {
             <div className="glass-card p-6 space-y-6 overflow-hidden">
               <div className="flex justify-between items-start">
                 <div>
-                  <p className="text-[10px] font-bold text-slate-600 uppercase tracking-widest mb-1">Tracking ID</p>
+                  <p className="text-[10px] font-bold text-slate-600 uppercase tracking-widest mb-1">অর্ডার নম্বর</p>
                   <h1 className="text-xl font-bold font-display text-gray-900">#{orderId?.slice(-8).toUpperCase()}</h1>
                 </div>
                 <div className="bg-primary/10 text-primary px-3 py-1 rounded-full text-xs font-bold uppercase">
@@ -138,7 +138,7 @@ export default function OrderTracking() {
           {/* Details Column */}
           <div className="space-y-6">
             <div className="glass-card p-6 space-y-4">
-              <h3 className="text-sm font-bold uppercase tracking-widest text-gray-400">Order Details</h3>
+              <h3 className="text-sm font-bold uppercase tracking-widest text-gray-400">অর্ডারের বিবরণ</h3>
               <div className="space-y-3">
                 {order.items?.map((item: any, idx: number) => {
                   const qty = item.cartQuantity || item.quantity || 1;
@@ -160,13 +160,13 @@ export default function OrderTracking() {
                 </div>
               )}
               <div className="pt-4 border-t border-gray-100 flex justify-between items-center">
-                <p className="text-sm font-bold text-gray-500 uppercase">Total Amount</p>
+                <p className="text-sm font-bold text-gray-500 uppercase">সর্বমোট</p>
                 <p className="text-xl font-bold text-primary">৳{order.total || order.items?.reduce((acc: number, it: any) => acc + (it.price * (it.cartQuantity || it.quantity || 1)), 0) || 0}</p>
               </div>
             </div>
 
             <div className="glass-card p-6 space-y-4">
-              <h3 className="text-sm font-bold uppercase tracking-widest text-gray-400">Shipping To</h3>
+              <h3 className="text-sm font-bold uppercase tracking-widest text-gray-400">ডেলিভারির ঠিকানা</h3>
               <div className="space-y-1">
                 <p className="text-sm font-bold text-gray-900">{order.customer?.name}</p>
                 <p className="text-xs text-gray-500">{order.customer?.phone}</p>

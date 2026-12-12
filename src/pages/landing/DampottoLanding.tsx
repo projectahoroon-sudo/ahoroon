@@ -2,8 +2,9 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../../lib/firebase';
 import { initMetaPixel, trackPixel } from '../../lib/metaPixel';
+import { initAnalytics, trackPageView, gaEvent } from '../../lib/analytics';
 import { DELIVERY_FEES, DELIVERY_AREA_LABEL, type DeliveryArea } from '../../lib/delivery';
-import { Phone, MessageCircle, Minus, Plus, ShieldCheck, Truck, Leaf, Sun, Flame, Snowflake, Hand, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
+import { Phone, MessageCircle, Minus, Plus, ShieldCheck, Truck, Leaf, Sun, Flame, Snowflake, Hand, CheckCircle2, AlertTriangle, Loader2, Heart } from 'lucide-react';
 
 /* ------------------------------------------------------------------
    দাম্পত্য আচার — landing page (ahoroon.com/dampotto)
@@ -46,11 +47,13 @@ export default function DampottoLanding() {
   const total = subtotal + (delivery ?? 0);
 
   useEffect(() => {
-    document.title = 'দাম্পত্য আচার — আহরোণ | হাতে বানানো ভেষজ আচার';
+    document.title = 'দাম্পত্য আচার — দাম্পত্যে ফিরুক উষ্ণতা | আহরোণ';
     const meta = document.querySelector('meta[name="description"]');
     const prev = meta?.getAttribute('content') ?? null;
     meta?.setAttribute('content', 'বুনো শেকড়, বীজ, নির্যাস আর বনের কাঁচা মধুতে হাতে বানানো আহরোণের দাম্পত্য আচার। ২৫০ গ্রাম জার ৳১,১০০, ক্যাশ অন ডেলিভারি।');
     initMetaPixel();
+    initAnalytics();
+    window.setTimeout(() => trackPageView('/dampotto'), 300);
     trackPixel('ViewContent', { content_ids: [PRODUCT.id], content_name: PRODUCT.name, content_type: 'product', value: PRODUCT.jarPrice, currency: 'BDT' });
     return () => { if (meta && prev !== null) meta.setAttribute('content', prev); };
   }, []);
@@ -114,6 +117,7 @@ export default function DampottoLanding() {
       }).catch(() => {});
 
       trackPixel('Purchase', { content_ids: [PRODUCT.id], content_name: PRODUCT.name, content_type: 'product', value: total, currency: 'BDT', num_items: jars }, ref.id);
+      gaEvent('purchase', { transaction_id: ref.id, value: total, currency: 'BDT', shipping: DELIVERY[area], items: [{ item_id: PRODUCT.id, item_name: PRODUCT.name, quantity: jars, price: PRODUCT.jarPrice }] });
       setOrderId(ref.id);
       requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     } catch (err) {
@@ -125,120 +129,175 @@ export default function DampottoLanding() {
   };
 
   const steps = useMemo(() => ([
-    { icon: Leaf, title: 'শেকড় ও বীজ বাছাই', text: 'প্রতিটি শেকড় আর বীজ আহরোণের নিজস্ব তত্ত্বাবধানে সংগ্রহ করা, ভালো করে ধুয়ে নেওয়া হয়।' },
-    { icon: Sun, title: 'কড়া রোদে শুকানো', text: 'ধোয়া উপাদান রোদে শুকিয়ে কড়কড়া করা হয়। কিছু বীজ ভিজিয়ে খোসা ছাড়িয়ে আবার শুকাতে হয়।' },
-    { icon: Hand, title: 'পাটায় বাটা ও গুঁড়ো', text: 'কিছু উপাদান পাটায় বাটা হয়, বাকিগুলো গুঁড়ো করে পরিমাণমতো মেশানো হয়।' },
-    { icon: Flame, title: 'প্রায় ৩ ঘণ্টা জ্বাল', text: 'বনের কাঁচা মধুর সঙ্গে মিশিয়ে চুলায় ধীরে ধীরে প্রায় তিন ঘণ্টা জ্বাল দেওয়া হয়।' },
-    { icon: Snowflake, title: 'ঠান্ডা করে বয়ামে', text: 'দীর্ঘ সময় ঠান্ডা করে তারপর কাচের বয়ামে ভরে সংরক্ষণ করা হয়।' },
+    { icon: Leaf, title: 'শেকড়, ফুল, পাতা ও বীজ বাছাই', text: 'ওষুধি গাছের শেকড়, ফুল, পাতা আর বীজ আহরোণের নিজস্ব তত্ত্বাবধানে সংগ্রহ করে ভালো করে ধুয়ে নেওয়া হয়।' },
+    { icon: Sun, title: 'কড়া রোদে শুকানো', text: 'সব উপাদান রোদে শুকিয়ে কড়কড়া করা হয়। কিছু বীজ ভিজিয়ে খোসা ছাড়িয়ে আবার শুকাতে হয়।' },
+    { icon: Hand, title: 'পাটায় বাটা ও গুঁড়ো', text: 'কিছু উপাদান আলাদা করে জ্বাল দেওয়া হয়, কিছু পাটায় বাটা বা গুঁড়ো করা হয়।' },
+    { icon: Flame, title: 'ঘি, মধু ও দুধে ধীরে জ্বাল', text: 'খাঁটি দুধের ঘি, বনের কাঁচা মধু আর গরুর খাঁটি দুধের সঙ্গে মিশিয়ে ধীরে ধীরে লম্বা সময় জ্বাল দেওয়া হয়।' },
+    { icon: Snowflake, title: 'ঠান্ডা করে কাচের জারে', text: 'দীর্ঘ সময় ঠান্ডা করে তারপর কাচের জারে ভরে সংরক্ষণ করা হয়।' },
   ]), []);
 
   return (
-    <div className="min-h-screen bg-[#FBF7EF] text-[#2A2A1C] font-sans pb-24 md:pb-0">
+    <div className="min-h-screen bg-[#FBF5EC] font-sans text-[#2A1A16] pb-24 md:pb-0">
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-[#FBF7EF]/95 backdrop-blur border-b border-[#2A2A1C]/10">
-        <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
-          <a href="/" className="flex items-baseline gap-2" aria-label="আহরোণ — মূল সাইট">
-            <span className="font-display text-2xl font-bold text-[#3E5A1E] leading-none">আহরোণ</span>
-            <span className="hidden sm:inline text-xs tracking-widest uppercase text-[#2A2A1C]/50">Ahoroon</span>
-          </a>
+      <header className="sticky top-0 z-40 border-b border-[#4A1418]/10 bg-[#FBF5EC]/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5">
+          <a href="/" aria-label="আহরোণ — হোম"><img src="/brand/logo.webp" alt="আহরোণ" width={140} height={47} className="h-9 w-auto md:h-10" /></a>
           <div className="flex items-center gap-2">
-            <a href={`tel:${PHONE_TEL}`} className="hidden sm:flex items-center gap-2 text-sm font-semibold text-[#2A2A1C]/80 hover:text-[#3E5A1E] px-3 py-2">
-              <Phone size={16} /> {PHONE_DISPLAY}
-            </a>
-            <button onClick={goToOrder} className="bg-[#B45309] hover:bg-[#9A4708] active:scale-[0.98] text-white text-sm font-bold px-4 py-2.5 rounded-xl transition">
-              অর্ডার করুন
-            </button>
+            <a href={`tel:${PHONE_TEL}`} className="hidden items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-[#4A1418] hover:bg-[#4A1418]/5 sm:flex"><Phone size={16} /> {PHONE_DISPLAY}</a>
+            <button onClick={goToOrder} className="rounded-full bg-[#4A1418] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#2E0B0E]">অর্ডার করুন</button>
           </div>
         </div>
       </header>
 
       {/* Hero */}
-      <section className="max-w-6xl mx-auto px-5 pt-8 md:pt-14 pb-12 md:pb-20 grid md:grid-cols-[1.05fr_0.95fr] gap-8 md:gap-12 items-center">
-        <div>
-          <p className="text-sm font-semibold text-[#3E5A1E] mb-3">আহরোণের হাতে বানানো ভেষজ আচার</p>
-          <h1 className="font-display font-bold text-[2.6rem] leading-[1.15] md:text-6xl md:leading-[1.1] text-[#22220F]">দাম্পত্য আচার</h1>
-          <p className="mt-4 text-lg md:text-xl leading-relaxed text-[#2A2A1C]/80 max-w-[34ch]">
-            বুনো গাছের শেকড়, বীজ, নির্যাস আর বনের কাঁচা মধু — পুরোনো দিনের ভেষজ ধারায় হাতে বানানো এক বিশেষ আচার।
-          </p>
-          <div className="mt-6 flex items-end gap-3">
-            <span className="font-display text-4xl font-bold text-[#22220F]">{taka(PRODUCT.jarPrice)}</span>
-            <span className="pb-1 text-[#2A2A1C]/70">{bn(PRODUCT.jarGrams)} গ্রামের কাচের জার</span>
+      <section className="relative overflow-hidden bg-[#2E0B0E] text-white">
+        <div aria-hidden className="pointer-events-none absolute -right-32 -top-32 h-[520px] w-[520px] rounded-full bg-[#D9A441]/15 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-40 -left-24 h-[420px] w-[420px] rounded-full bg-[#7A2329]/40 blur-3xl" />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 py-12 md:grid-cols-[1.1fr_0.9fr] md:py-20">
+          <div>
+            <p className="inline-flex items-center gap-2 rounded-full border border-[#D9A441]/40 px-3.5 py-1.5 text-sm font-semibold text-[#E9C46A]"><Heart size={15} fill="currentColor" /> শুধু বিবাহিত প্রাপ্তবয়স্কদের জন্য</p>
+            <h1 className="mt-5 font-heritage text-[44px] font-semibold leading-[1.15] text-white md:text-7xl">দাম্পত্য আচার</h1>
+            <p className="mt-3 font-heritage text-2xl leading-snug text-[#E9C46A] md:text-3xl">দাম্পত্যে ফিরুক আগের সেই উষ্ণতা</p>
+            <p className="mt-5 max-w-[36ch] text-lg leading-relaxed text-white/85">
+              বিবাহিত পুরুষের শক্তি, স্ট্যামিনা আর প্রাণশক্তির জন্য — পাহাড়ি কালোজিরা, ওষুধি গাছের শেকড়-বীজ, বনের কাঁচা মধু আর খাঁটি ঘিয়ে পুরোনো ভেষজ ধারায় হাতে বানানো বিশেষ আচার।
+            </p>
+            <div className="mt-7 flex items-end gap-3">
+              <span className="font-display text-4xl font-bold text-white">{taka(PRODUCT.jarPrice)}</span>
+              <span className="pb-1 text-white/70">{bn(PRODUCT.jarGrams)} গ্রামের কাচের জার</span>
+            </div>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <button onClick={goToOrder} className="rounded-full bg-[#D9A441] px-8 py-4 text-lg font-bold text-[#2E0B0E] shadow-[0_14px_30px_-12px_rgba(217,164,65,0.7)] transition hover:bg-[#E9B655] active:scale-[0.98]">
+                এখনই অর্ডার করুন
+              </button>
+              <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-4 font-bold text-white transition hover:bg-white/10">
+                <MessageCircle size={20} /> গোপনে WhatsApp-এ জিজ্ঞেস করুন
+              </a>
+            </div>
+            <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/75">
+              <li className="flex items-center gap-1.5"><Truck size={16} className="text-[#E9C46A]" /> ক্যাশ অন ডেলিভারি</li>
+              <li className="flex items-center gap-1.5"><ShieldCheck size={16} className="text-[#E9C46A]" /> কৃত্রিম রং ও প্রিজারভেটিভ ছাড়া</li>
+              <li className="flex items-center gap-1.5"><Leaf size={16} className="text-[#E9C46A]" /> ছোট ব্যাচে হাতে বানানো</li>
+            </ul>
           </div>
-          <div className="mt-6 flex flex-col sm:flex-row gap-3">
-            <button onClick={goToOrder} className="bg-[#B45309] hover:bg-[#9A4708] active:scale-[0.98] text-white text-lg font-bold px-7 py-4 rounded-2xl shadow-lg shadow-[#B45309]/20 transition">
-              এখনই অর্ডার করুন
-            </button>
-            <a href={WHATSAPP} target="_blank" rel="noopener" className="flex items-center justify-center gap-2 border-2 border-[#3E5A1E]/25 hover:border-[#3E5A1E] text-[#3E5A1E] font-bold px-6 py-4 rounded-2xl transition">
-              <MessageCircle size={20} /> WhatsApp-এ জিজ্ঞেস করুন
-            </a>
+          <div className="relative mx-auto w-full max-w-sm md:mr-0">
+            <div className="overflow-hidden rounded-[999px_999px_2rem_2rem] ring-8 ring-[#D9A441]/25">
+              <img src={`${IMG}/meherun-jar-526.webp`} width={526} height={701} sizes="(min-width: 768px) 380px, 85vw"
+                alt="হাতে দাম্পত্য আচারের জার নিয়ে আহরোণের প্রতিষ্ঠাতা মেহেরুন নেছা শাহেলী" fetchPriority="high" className="aspect-[3/4] w-full object-cover" />
+            </div>
+            <div className="absolute -bottom-5 -left-4 rounded-2xl bg-[#FBF5EC] px-4 py-3 text-[#2A1A16] shadow-2xl sm:-left-8">
+              <p className="text-xs font-semibold text-[#7A2329]">উপাদান</p>
+              <p className="font-heritage text-[15px] font-semibold leading-snug">কালোজিরা · শেকড় · বীজ<br />কাঁচা মধু · খাঁটি ঘি</p>
+            </div>
           </div>
-          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#2A2A1C]/75">
-            <li className="flex items-center gap-1.5"><Truck size={16} className="text-[#3E5A1E]" /> ক্যাশ অন ডেলিভারি</li>
-            <li className="flex items-center gap-1.5"><ShieldCheck size={16} className="text-[#3E5A1E]" /> কৃত্রিম রং ও প্রিজারভেটিভ ছাড়া</li>
-            <li className="flex items-center gap-1.5"><Leaf size={16} className="text-[#3E5A1E]" /> ছোট ব্যাচে হাতে বানানো</li>
-          </ul>
-        </div>
-        <div className="rounded-[2.5rem] bg-[#E9DFC9] p-4 md:p-6">
-          <img
-            src={`${IMG}/jar-1-960.webp`}
-            srcSet={`${IMG}/jar-1-480.webp 480w, ${IMG}/jar-1-960.webp 960w`}
-            sizes="(min-width: 768px) 45vw, 90vw"
-            width={960} height={1280}
-            alt="আহরোণের দাম্পত্য আচারের ২৫০ গ্রামের কাচের জার, বাঁশের পাটির ওপর রাখা"
-            className="w-full max-w-md mx-auto aspect-[3/4] object-cover rounded-[2rem]"
-            fetchPriority="high"
-          />
         </div>
       </section>
 
-      {/* Why */}
-      <section className="bg-[#22220F] text-[#F3EBDA]">
-        <div className="max-w-6xl mx-auto px-5 py-14 md:py-20 grid md:grid-cols-2 gap-10 items-center">
-          <div>
-            <h2 className="font-display text-3xl md:text-4xl font-bold leading-snug">ব্যস্ত জীবনে শরীর ক্লান্ত হয়ে পড়ে</h2>
-            <p className="mt-5 text-lg leading-relaxed text-[#F3EBDA]/85">
-              অনিয়মিত খাওয়া, কম ঘুম আর সারাদিন মোবাইলের সামনে বসে থাকা — আজকের জীবনে শরীর সহজেই তার স্বাভাবিক শক্তি আর সতেজতা হারায়।
-            </p>
-            <p className="mt-4 text-lg leading-relaxed text-[#F3EBDA]/85">
-              আমাদের বাপ-দাদারা এমন সময়ে ফার্মেসির ওষুধের চেয়ে প্রকৃতির শেকড়, বীজ আর কাঁচা মধুর ওপর বেশি ভরসা করতেন। দাম্পত্য আচার সেই পুরোনো ধারারই একটি রেসিপি — দাম্পত্য জীবনের এক প্রাকৃতিক সঙ্গী।
-            </p>
-          </div>
-          <div className="grid gap-4">
+      {/* Story */}
+      <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-2 md:py-24">
+        <div className="relative">
+          <img src={`${IMG}/couple-1280.webp`} srcSet={`${IMG}/couple-640.webp 640w, ${IMG}/couple-1280.webp 1280w`} sizes="(min-width: 768px) 50vw, 92vw"
+            width={1280} height={720} loading="lazy" alt="হাসিখুশি এক বাঙালি দম্পতির ইলাস্ট্রেশন" className="aspect-video w-full rounded-[2rem] object-cover shadow-[0_40px_80px_-40px_rgba(74,20,24,0.6)]" />
+        </div>
+        <div>
+          <Ornament />
+          <h2 className="mt-4 font-heritage text-3xl font-semibold leading-snug text-[#4A1418] md:text-[40px]">বিয়ের সাত বছর পেরোলে কি ভালোবাসা ফিকে হয়ে যায়?</h2>
+          <p className="mt-5 text-lg leading-[1.85] text-[#2A1A16]/80">
+            বিয়ের সাত বছর পর তানিয়া হঠাৎ খেয়াল করলেন, স্বামী নজরুল যেন বদলে গেছেন — অল্পতেই খিটখিটে, ক্লান্ত। আগের সেই আদর, আবেগ আর খুনসুটি যেন কোথায় হারিয়ে গেছে, দুজনের মাঝে জমেছে দূরত্বের পাহাড়।
+          </p>
+          <p className="mt-4 text-lg leading-[1.85] text-[#2A1A16]/80">
+            দাম্পত্যের স্বাভাবিক নিয়ম হলো ভালোবেসে কাছে আসা। কিন্তু ভুল খাদ্যাভ্যাস, শরীরে ভিটামিন-মিনারেলের ঘাটতি, কাজের চাপ আর কম ঘুম — এসবের কারণে পুরুষের শরীরের সেই শক্তি আর উৎসাহ কমে যেতে পারে। কেউ চুপচাপ মেনে নেন, কেউ ঝোঁকেন বাজারের কৃত্রিম ওষুধের দিকে।
+          </p>
+          <p className="mt-4 text-lg font-semibold leading-[1.85] text-[#4A1418]">আমাদের পূর্বপুরুষেরা এমন সময়ে ভরসা করতেন প্রকৃতির ওপর। দাম্পত্য আচার সেই ধারারই রেসিপি।</p>
+        </div>
+      </section>
+
+      {/* For whom */}
+      <section className="bg-[#F1E6D4]">
+        <div className="mx-auto max-w-6xl px-5 py-16 md:py-20">
+          <h2 className="text-center font-heritage text-3xl font-semibold text-[#4A1418] md:text-[40px]">দাম্পত্য আচার আপনার জন্য, যদি…</h2>
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              ['বুনো গাছের শেকড়', 'নিজস্ব তত্ত্বাবধানে সংগ্রহ করা, ধুয়ে রোদে শুকানো।'],
-              ['উদ্ভিদের বীজ ও নির্যাস', 'কিছু বীজ ভিজিয়ে খোসা ছাড়িয়ে নেওয়া হয়।'],
-              ['বনের কাঁচা মধু', 'কাঁচা মধু — যাতে মধুর প্রাকৃতিক গুণ অক্ষুণ্ণ থাকে।'],
-            ].map(([t, d]) => (
-              <div key={t} className="rounded-2xl bg-[#F3EBDA]/[0.06] border border-[#F3EBDA]/10 p-5">
-                <h3 className="font-display text-xl font-bold text-[#E7B866]">{t}</h3>
-                <p className="mt-1.5 text-[#F3EBDA]/80">{d}</p>
+              ['অল্পতেই ক্লান্তি', 'সারাদিনের কাজের পর শরীরে আর জোর থাকে না, অল্পতেই হাঁপিয়ে ওঠেন।'],
+              ['উৎসাহে ভাটা', 'দাম্পত্য জীবনে আগের সেই উৎসাহ আর আত্মবিশ্বাস কমে গেছে বলে মনে হয়।'],
+              ['আরও দীর্ঘ মুহূর্ত', 'সঙ্গীর সঙ্গে কাটানো একান্ত সময়টা আরও দীর্ঘ ও আনন্দময় করতে চান।'],
+              ['প্রাকৃতিক উপায়', 'কৃত্রিম ওষুধ নয় — প্রকৃতির উপাদানে ভরসা রাখতে চান।'],
+            ].map(([t, d], i) => (
+              <div key={t} className="rounded-3xl bg-[#FBF5EC] p-6 ring-1 ring-[#4A1418]/10">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#4A1418] font-heritage text-lg font-semibold text-[#E9C46A]">{bn(i + 1)}</span>
+                <h3 className="mt-4 font-display text-xl font-bold text-[#2A1A16]">{t}</h3>
+                <p className="mt-2 leading-relaxed text-[#2A1A16]/75">{d}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* How it's made */}
-      <section className="max-w-6xl mx-auto px-5 py-14 md:py-20">
-        <div className="grid md:grid-cols-[0.9fr_1.1fr] gap-10 md:gap-14 items-start">
-          <img
-            src={`${IMG}/jar-open-960.webp`}
-            srcSet={`${IMG}/jar-open-480.webp 480w, ${IMG}/jar-open-960.webp 960w`}
-            sizes="(min-width: 768px) 40vw, 90vw"
-            width={960} height={1280} loading="lazy"
-            alt="খোলা জারে গাঢ় রঙের ঘন দাম্পত্য আচার"
-            className="w-full max-w-md mx-auto aspect-[3/4] object-cover rounded-[2rem] md:sticky md:top-24"
-          />
+      {/* Ingredients */}
+      <section className="bg-[#2E0B0E] text-white">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-[1fr_1fr] md:py-24">
           <div>
-            <h2 className="font-display text-3xl md:text-4xl font-bold leading-snug text-[#22220F]">যেভাবে বানানো হয়</h2>
-            <p className="mt-3 text-lg text-[#2A2A1C]/75">এই আচার বানানো সহজ কাজ নয় — প্রতিটি ধাপ হাতে, সময় নিয়ে করা হয়।</p>
+            <Ornament light />
+            <h2 className="mt-4 font-heritage text-3xl font-semibold leading-snug text-white md:text-[40px]">যা দিয়ে তৈরি</h2>
+            <p className="mt-4 text-lg leading-relaxed text-white/80">প্রকৃতির শক্তিবর্ধক গাছগাছালির শেকড়, বীজ আর বাদাম — সঙ্গে খাঁটি ঘি, দুধ আর বনের কাঁচা মধু।</p>
+            <div className="mt-8 grid gap-3 sm:grid-cols-2">
+              {[
+                ['পাহাড়ি কালোজিরা', 'প্রাচীনকাল থেকে পুরুষের শক্তি ও উদ্যমের জন্য পরিচিত।'],
+                ['ওষুধি গাছের শেকড়', 'শেকড়, ফুল, পাতা — রোদে শুকিয়ে পাটায় বাটা।'],
+                ['বীজ ও বাদাম', 'জিঙ্ক ও ম্যাগনেসিয়ামের প্রাকৃতিক উৎস।'],
+                ['বনের কাঁচা মধু', 'প্রাকৃতিক শক্তির জোগান দেয় মধু।'],
+                ['খাঁটি দুধের ঘি ও দুধ', 'গরুর খাঁটি দুধ আর নিজস্ব ঘিয়ে জ্বাল দেওয়া।'],
+                ['পাহাড়ি মশলা', 'স্বাদ আর উষ্ণতার জন্য।'],
+              ].map(([t, d]) => (
+                <div key={t} className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+                  <h3 className="font-display text-lg font-bold text-[#E9C46A]">{t}</h3>
+                  <p className="mt-1 text-[15px] text-white/75">{d}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <img src={`${IMG}/ingredients-1280.webp`} srcSet={`${IMG}/ingredients-640.webp 384w, ${IMG}/ingredients-1280.webp 576w`} sizes="(min-width: 768px) 50vw, 92vw"
+            width={576} height={720} loading="lazy" alt="কালোজিরা, শেকড়, মধু, ঘি ও বীজ — দাম্পত্য আচারের উপাদান" className="mx-auto aspect-[4/5] w-full max-w-md rounded-[2rem] object-cover md:mr-0" />
+        </div>
+      </section>
+
+      {/* Customer words */}
+      <section className="mx-auto max-w-6xl px-5 py-16 md:py-24">
+        <div className="grid items-center gap-10 md:grid-cols-[1fr_1fr]">
+          <div>
+            <Ornament />
+            <h2 className="mt-4 font-heritage text-3xl font-semibold leading-snug text-[#4A1418] md:text-[40px]">যাঁরা খেয়েছেন, তাঁরা যা বলছেন</h2>
+            <p className="mt-4 text-lg leading-relaxed text-[#2A1A16]/75">একজন গ্রাহকের সঙ্গে WhatsApp কথোপকথনের অংশ। গোপনীয়তার জন্য নাম দেখানো হয়নি।</p>
+            <p className="mt-3 text-sm text-[#2A1A16]/55">ব্যক্তিভেদে অভিজ্ঞতা ভিন্ন হতে পারে।</p>
+          </div>
+          <div className="rounded-[2rem] bg-[#EAE1D3] p-4 shadow-inner sm:p-6" aria-label="গ্রাহকের সঙ্গে WhatsApp কথোপকথন">
+            {[
+              ['in', 'আমি অলরেডি একটা নিয়েছি, এটা শেষ হলে আবার নিব। অনেক ভালো কাজ করে।'],
+              ['out', 'সমস্যা কি কেটেছে?'],
+              ['in', 'আমার আসলে তেমন একটা সমস্যা নাই, আমি একটু টাইমিং বাড়ানোর জন্য নিয়েছিলাম। এখন আগের থেকে বেশি টাইমিং পাচ্ছি।'],
+              ['out', 'আলহামদুলিল্লাহ! প্রকৃতিতে সৃষ্টিকর্তা সকল সমাধান দিয়ে দিয়েছেন।'],
+              ['in', 'হুম, আমি কিছুদিন পরে আরও একটা নিব।'],
+            ].map(([who, t], i) => (
+              <p key={i} className={`mb-2.5 max-w-[85%] rounded-2xl px-4 py-2.5 text-[15px] leading-relaxed shadow-sm ${who === 'in' ? 'rounded-tl-sm bg-white' : 'ml-auto rounded-tr-sm bg-[#D9FDD3]'}`}>{t}</p>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* How it's made */}
+      <section className="bg-[#F1E6D4]">
+        <div className="mx-auto grid max-w-6xl items-start gap-10 px-5 py-16 md:grid-cols-[0.9fr_1.1fr] md:gap-14 md:py-24">
+          <img src={`${IMG}/jar-open-960.webp`} srcSet={`${IMG}/jar-open-480.webp 480w, ${IMG}/jar-open-960.webp 960w`} sizes="(min-width: 768px) 40vw, 90vw"
+            width={960} height={1280} loading="lazy" alt="খোলা জারে গাঢ় রঙের ঘন দাম্পত্য আচার" className="mx-auto aspect-[3/4] w-full max-w-md rounded-[2rem] object-cover md:sticky md:top-24" />
+          <div>
+            <h2 className="font-heritage text-3xl font-semibold text-[#4A1418] md:text-[40px]">যেভাবে বানানো হয়</h2>
+            <p className="mt-3 text-lg text-[#2A1A16]/75">খুব সময়সাপেক্ষ কাজ — প্রতিটি ধাপ হাতে, ধৈর্য নিয়ে করা হয়।</p>
             <ol className="mt-8 space-y-6">
               {steps.map(({ icon: Icon, title, text }) => (
                 <li key={title} className="flex gap-4">
-                  <span className="shrink-0 w-12 h-12 rounded-2xl bg-[#3E5A1E]/10 text-[#3E5A1E] flex items-center justify-center"><Icon size={22} /></span>
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#4A1418] text-[#E9C46A]"><Icon size={22} /></span>
                   <div>
-                    <h3 className="font-display text-xl font-bold text-[#22220F]">{title}</h3>
-                    <p className="mt-1 text-[#2A2A1C]/75 leading-relaxed">{text}</p>
+                    <h3 className="font-display text-xl font-bold text-[#2A1A16]">{title}</h3>
+                    <p className="mt-1 leading-relaxed text-[#2A1A16]/75">{text}</p>
                   </div>
                 </li>
               ))}
@@ -248,172 +307,181 @@ export default function DampottoLanding() {
       </section>
 
       {/* Maker */}
-      <section className="bg-[#EFE6D2]">
-        <div className="max-w-6xl mx-auto px-5 py-14 md:py-20 grid md:grid-cols-2 gap-10 items-center">
-          <figure>
-            <img
-              src={`${IMG}/tv-meherun-960.webp`}
-              width={960} height={540} loading="lazy"
-              alt="টিভি টকশোতে আহরোণের স্বত্বাধিকারী মেহেরুন নেছা শাহেলী"
-              className="w-full aspect-video object-cover rounded-[1.5rem]"
-            />
-            <figcaption className="mt-3 text-sm text-[#2A2A1C]/65">বাংলাদেশ মিডিয়ার টকশোতে দাম্পত্য আচার নিয়ে কথা বলছেন মেহেরুন নেছা শাহেলী</figcaption>
-          </figure>
-          <div>
-            <h2 className="font-display text-3xl md:text-4xl font-bold leading-snug text-[#22220F]">যিনি বানান</h2>
-            <p className="mt-5 text-lg leading-relaxed text-[#2A2A1C]/80">
-              আহরোণের স্বত্বাধিকারী মেহেরুন নেছা শাহেলী ইংরেজি সাহিত্যে স্নাতকোত্তর শেষ করে শিক্ষকতা করতেন। প্রায় সাত বছর আগে সেই নিশ্চিন্ত জীবন ছেড়ে তিনি প্রান্তিক কৃষক ও কারিগরদের সঙ্গে কাজ শুরু করেন — বাংলার হারিয়ে যাওয়া আদি খাবার আর ভেষজ ঐতিহ্য ফিরিয়ে আনতে।
-            </p>
-            <p className="mt-4 text-lg leading-relaxed text-[#2A2A1C]/80">
-              তাঁর এই উদ্যোগ নিয়ে প্রথম আলোতে প্রতিবেদন প্রকাশিত হয়েছে, আর টিভি টকশোতেও তিনি দাম্পত্য আচারের গল্প বলেছেন।
-            </p>
-          </div>
+      <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-[1.1fr_0.9fr] md:py-24">
+        <figure>
+          <img src={`${IMG}/tv-meherun-960.webp`} width={960} height={540} loading="lazy" alt="টিভি টকশোতে দাম্পত্য আচার নিয়ে কথা বলছেন মেহেরুন নেছা শাহেলী"
+            className="aspect-video w-full rounded-[2rem] object-cover ring-8 ring-[#D9A441]/20" />
+          <figcaption className="mt-3 text-sm text-[#2A1A16]/60">টিভি টকশোতে দাম্পত্য আচারের গল্প বলছেন মেহেরুন নেছা শাহেলী</figcaption>
+        </figure>
+        <div>
+          <Ornament />
+          <h2 className="mt-4 font-heritage text-3xl font-semibold text-[#4A1418] md:text-[40px]">যিনি নিজ হাতে বানান</h2>
+          <p className="mt-5 text-lg leading-[1.85] text-[#2A1A16]/80">
+            আহরোণের প্রতিষ্ঠাতা মেহেরুন নেছা শাহেলী ইংরেজি সাহিত্যে স্নাতকোত্তর শেষ করে শিক্ষকতা করতেন। প্রায় সাত বছর আগে সেই জীবন ছেড়ে প্রান্তিক কৃষক ও কারিগরদের সঙ্গে কাজ শুরু করেন — বাংলার আদি খাবার আর ভেষজ ঐতিহ্য ফিরিয়ে আনতে।
+          </p>
+          <blockquote className="mt-6 border-l-4 border-[#D9A441] pl-5 font-heritage text-xl leading-relaxed text-[#4A1418]">
+            “প্রতিটি উপাদান একদম রুট প্রান্ত থেকে নিজেরা সংগ্রহ করি — একদম ‘র’ আকারে। তাই দাম্পত্য আচার আলাদা।”
+          </blockquote>
+          <p className="mt-6 text-[15px] text-[#2A1A16]/70">তাঁর উদ্যোগ নিয়ে প্রতিবেদন ছেপেছে প্রথম আলো।</p>
         </div>
       </section>
 
       {/* How to eat + caution */}
-      <section className="max-w-6xl mx-auto px-5 py-14 md:py-20 grid md:grid-cols-2 gap-8">
-        <div className="rounded-[1.75rem] bg-white border border-[#2A2A1C]/10 p-7">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-[#22220F]">কীভাবে খাবেন</h2>
-          <p className="mt-4 text-lg leading-relaxed text-[#2A2A1C]/80">
-            প্রাকৃতিক নানা উপাদানে তৈরি বলে এই আচার বেশ কড়া। তাই প্রতিদিন খুব অল্প পরিমাণে খান।
-          </p>
-          <p className="mt-3 text-[#2A2A1C]/70">খাওয়ার পরিমাণ নিয়ে প্রশ্ন থাকলে অর্ডারের সময় আমাদের জিজ্ঞেস করুন।</p>
+      <section className="mx-auto grid max-w-6xl gap-6 px-5 pb-16 md:grid-cols-2 md:pb-24">
+        <div className="rounded-[1.75rem] bg-white p-7 ring-1 ring-[#4A1418]/10">
+          <h2 className="font-display text-2xl font-bold text-[#2A1A16] md:text-3xl">কীভাবে খাবেন</h2>
+          <p className="mt-4 text-lg leading-relaxed text-[#2A1A16]/80">প্রাকৃতিক নানা উপাদানে তৈরি বলে এই আচার বেশ কড়া। তাই প্রতিদিন খুব অল্প পরিমাণে, নিয়মিত খান। সঙ্গে পর্যাপ্ত ঘুম, প্রোটিনসমৃদ্ধ খাবার আর মানসিক প্রশান্তি — এতে উপকার আরও ভালো পাওয়া যায়।</p>
+          <p className="mt-3 text-[#2A1A16]/70">খাওয়ার পরিমাণ নিয়ে প্রশ্ন থাকলে অর্ডারের সময় আমাদের জিজ্ঞেস করুন।</p>
         </div>
-        <div className="rounded-[1.75rem] bg-[#FFF6E8] border border-[#B45309]/25 p-7">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-[#22220F] flex items-center gap-2"><AlertTriangle size={24} className="text-[#B45309]" /> সতর্কতা</h2>
-          <ul className="mt-4 space-y-2.5 text-[#2A2A1C]/80 leading-relaxed list-disc pl-5">
-            <li>প্রাপ্তবয়স্কদের জন্য তৈরি; শিশুদের দেবেন না।</li>
-            <li>গর্ভবতী বা স্তন্যদানকারী মায়েরা খাবেন না।</li>
-            <li>নিয়মিত কোনো ওষুধ খেলে বা দীর্ঘমেয়াদি অসুখ থাকলে খাওয়ার আগে চিকিৎসকের পরামর্শ নিন।</li>
-            <li>এটি খাবার, কোনো ওষুধ নয়; কোনো রোগের চিকিৎসার বিকল্প হিসেবে খাবেন না।</li>
+        <div className="rounded-[1.75rem] bg-[#FFF4E2] p-7 ring-1 ring-[#B45309]/25">
+          <h2 className="flex items-center gap-2 font-display text-2xl font-bold text-[#2A1A16] md:text-3xl"><AlertTriangle size={24} className="text-[#B45309]" /> সতর্কতা</h2>
+          <ul className="mt-4 list-disc space-y-2.5 pl-5 leading-relaxed text-[#2A1A16]/80">
+            <li>শুধু বিবাহিত প্রাপ্তবয়স্কদের জন্য; শিশু ও কিশোরদের দেবেন না।</li>
+            <li>উচ্চ রক্তচাপ, হৃদরোগ, ডায়াবেটিস বা দীর্ঘমেয়াদি অসুখ থাকলে, অথবা নিয়মিত কোনো ওষুধ খেলে, খাওয়ার আগে চিকিৎসকের পরামর্শ নিন।</li>
+            <li>এটি একটি খাবার (ভেষজ আচার), কোনো ওষুধ নয়; কোনো রোগের চিকিৎসার বিকল্প হিসেবে খাবেন না।</li>
           </ul>
         </div>
       </section>
 
       {/* Order */}
-      <section ref={formRef} id="order" className="bg-[#22220F] scroll-mt-16">
-        <div className="max-w-3xl mx-auto px-5 py-14 md:py-20">
+      <section ref={formRef} id="order" className="scroll-mt-16 bg-[#2E0B0E]">
+        <div className="mx-auto max-w-3xl px-5 py-14 md:py-20">
           {orderId ? (
-            <div className="bg-white rounded-[2rem] p-8 md:p-10 text-center" role="status">
+            <div className="rounded-[2rem] bg-white p-8 text-center md:p-10" role="status">
               <CheckCircle2 size={56} className="mx-auto text-[#3E5A1E]" />
-              <h2 className="mt-4 font-display text-3xl font-bold text-[#22220F]">ধন্যবাদ, আপনার অর্ডার পেয়েছি!</h2>
-              <p className="mt-3 text-lg text-[#2A2A1C]/80">আমাদের প্রতিনিধি শীঘ্রই আপনাকে ফোন করে অর্ডারটি নিশ্চিত করবেন।</p>
-              <p className="mt-5 text-sm text-[#2A2A1C]/60">অর্ডার নম্বর</p>
-              <p className="font-mono text-lg font-bold text-[#22220F] break-all">{orderId}</p>
-              <div className="mt-7 flex flex-col sm:flex-row gap-3 justify-center">
-                <a href={`/order-tracking/${orderId}`} className="bg-[#3E5A1E] hover:bg-[#33491A] text-white font-bold px-6 py-3.5 rounded-2xl transition">অর্ডার ট্র্যাক করুন</a>
-                <a href="/" className="border-2 border-[#2A2A1C]/15 hover:border-[#2A2A1C]/40 font-bold px-6 py-3.5 rounded-2xl transition">আহরোণের আরও পণ্য দেখুন</a>
+              <h2 className="mt-4 font-display text-3xl font-bold text-[#2A1A16]">ধন্যবাদ, আপনার অর্ডার পেয়েছি!</h2>
+              <p className="mt-3 text-lg text-[#2A1A16]/80">আমাদের প্রতিনিধি শীঘ্রই আপনাকে ফোন করে অর্ডারটি নিশ্চিত করবেন।</p>
+              <p className="mt-5 text-sm text-[#2A1A16]/60">অর্ডার নম্বর</p>
+              <p className="break-all font-mono text-lg font-bold text-[#2A1A16]">{orderId}</p>
+              <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+                <a href={`/order-tracking/${orderId}`} className="rounded-full bg-[#4A1418] px-6 py-3.5 font-bold text-white transition hover:bg-[#2E0B0E]">অর্ডার ট্র্যাক করুন</a>
+                <a href="/" className="rounded-full border-2 border-[#2A1A16]/15 px-6 py-3.5 font-bold transition hover:border-[#2A1A16]/40">আহরোণের আরও পণ্য দেখুন</a>
               </div>
             </div>
           ) : (
-            <form onSubmit={submit} className="bg-white rounded-[2rem] p-6 md:p-10" noValidate>
-              <h2 className="font-display text-3xl md:text-4xl font-bold text-[#22220F]">অর্ডার করুন</h2>
-              <p className="mt-2 text-[#2A2A1C]/70">তথ্য দিয়ে অর্ডার কনফার্ম করুন। পণ্য হাতে পেয়ে টাকা দেবেন।</p>
+            <form onSubmit={submit} className="rounded-[2rem] bg-white p-6 md:p-10" noValidate>
+              <h2 className="font-heritage text-3xl font-semibold text-[#4A1418] md:text-4xl">অর্ডার করুন</h2>
+              <p className="mt-2 text-[#2A1A16]/70">তথ্য দিয়ে অর্ডার কনফার্ম করুন। পণ্য হাতে পেয়ে টাকা দেবেন।</p>
 
-              <div className="mt-7 flex items-center justify-between gap-4 rounded-2xl bg-[#FBF7EF] p-4">
-                <div className="flex items-center gap-3 min-w-0">
-                  <img src={`${IMG}/jar-2-480.webp`} width={56} height={75} alt="" className="w-14 h-[75px] object-cover rounded-xl" />
+              <div className="mt-7 flex items-center justify-between gap-4 rounded-2xl bg-[#FBF5EC] p-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <img src={`${IMG}/jar-2-480.webp`} width={56} height={75} alt="" className="h-[75px] w-14 rounded-xl object-cover" />
                   <div className="min-w-0">
-                    <p className="font-bold text-[#22220F]">{PRODUCT.name}</p>
-                    <p className="text-sm text-[#2A2A1C]/70">{bn(PRODUCT.jarGrams)} গ্রাম জার · {taka(PRODUCT.jarPrice)}</p>
+                    <p className="font-bold text-[#2A1A16]">{PRODUCT.name}</p>
+                    <p className="text-sm text-[#2A1A16]/70">{bn(PRODUCT.jarGrams)} গ্রাম জার · {taka(PRODUCT.jarPrice)}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-1 shrink-0" aria-label="জারের সংখ্যা">
-                  <button type="button" onClick={() => setJars(j => Math.max(1, j - 1))} disabled={jars <= 1} className="w-10 h-10 rounded-xl border border-[#2A2A1C]/15 flex items-center justify-center disabled:opacity-40 hover:bg-white" aria-label="কমান"><Minus size={18} /></button>
-                  <span className="w-9 text-center font-bold text-lg" aria-live="polite">{bn(jars)}</span>
-                  <button type="button" onClick={() => setJars(j => Math.min(PRODUCT.maxJars, j + 1))} disabled={jars >= PRODUCT.maxJars} className="w-10 h-10 rounded-xl border border-[#2A2A1C]/15 flex items-center justify-center disabled:opacity-40 hover:bg-white" aria-label="বাড়ান"><Plus size={18} /></button>
+                <div className="flex shrink-0 items-center gap-1" aria-label="জারের সংখ্যা">
+                  <button type="button" onClick={() => setJars(j => Math.max(1, j - 1))} disabled={jars <= 1} className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#2A1A16]/15 hover:bg-white disabled:opacity-40" aria-label="কমান"><Minus size={18} /></button>
+                  <span className="w-9 text-center text-lg font-bold" aria-live="polite">{bn(jars)}</span>
+                  <button type="button" onClick={() => setJars(j => Math.min(PRODUCT.maxJars, j + 1))} disabled={jars >= PRODUCT.maxJars} className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#2A1A16]/15 hover:bg-white disabled:opacity-40" aria-label="বাড়ান"><Plus size={18} /></button>
                 </div>
               </div>
 
               <div className="mt-6 grid gap-4">
                 <label className="grid gap-1.5">
                   <span className="text-sm font-semibold">আপনার নাম</span>
-                  <input value={name} onChange={e => { setName(e.target.value); onFirstInput(); }} autoComplete="name" required
-                    className="h-12 px-4 rounded-xl border border-[#2A2A1C]/20 bg-white focus:outline-none focus:ring-2 focus:ring-[#3E5A1E]/40 focus:border-[#3E5A1E]" placeholder="নাম লিখুন" />
+                  <input value={name} onChange={e => { setName(e.target.value); onFirstInput(); }} autoComplete="name" required className={INPUT} placeholder="নাম লিখুন" />
                 </label>
                 <label className="grid gap-1.5">
                   <span className="text-sm font-semibold">মোবাইল নম্বর</span>
-                  <input value={phone} onChange={e => { setPhone(e.target.value); onFirstInput(); }} type="tel" inputMode="tel" autoComplete="tel" required
-                    className="h-12 px-4 rounded-xl border border-[#2A2A1C]/20 bg-white focus:outline-none focus:ring-2 focus:ring-[#3E5A1E]/40 focus:border-[#3E5A1E]" placeholder="01XXXXXXXXX" />
+                  <input value={phone} onChange={e => { setPhone(e.target.value); onFirstInput(); }} type="tel" inputMode="tel" autoComplete="tel" required className={INPUT} placeholder="01XXXXXXXXX" />
                 </label>
                 <label className="grid gap-1.5">
                   <span className="text-sm font-semibold">পূর্ণ ঠিকানা</span>
-                  <textarea value={address} onChange={e => { setAddress(e.target.value); onFirstInput(); }} autoComplete="street-address" required rows={3}
-                    className="px-4 py-3 rounded-xl border border-[#2A2A1C]/20 bg-white focus:outline-none focus:ring-2 focus:ring-[#3E5A1E]/40 focus:border-[#3E5A1E] resize-none" placeholder="বাসা/রোড, এলাকা, থানা, জেলা" />
+                  <textarea value={address} onChange={e => { setAddress(e.target.value); onFirstInput(); }} autoComplete="street-address" required rows={3} className={`${INPUT} h-auto resize-none py-3`} placeholder="বাসা/রোড, এলাকা, থানা, জেলা" />
                 </label>
                 <fieldset className="grid gap-2">
-                  <legend className="text-sm font-semibold mb-1.5">ডেলিভারি এলাকা</legend>
+                  <legend className="mb-1.5 text-sm font-semibold">ডেলিভারি এলাকা</legend>
                   <div className="grid grid-cols-2 gap-3">
-                    {(Object.keys(DELIVERY_AREA_LABEL) as Area[]).map(val => [val, DELIVERY_AREA_LABEL[val] + (DELIVERY[val] !== null ? ` · ${taka(DELIVERY[val] as number)}` : '')] as [Area, string]).map(([val, label]) => (
-                      <label key={val} className={`h-12 px-4 rounded-xl border flex items-center gap-2 cursor-pointer transition ${area === val ? 'border-[#3E5A1E] bg-[#3E5A1E]/5 ring-1 ring-[#3E5A1E]' : 'border-[#2A2A1C]/20 hover:border-[#2A2A1C]/40'}`}>
-                        <input type="radio" name="area" value={val} checked={area === val} onChange={() => setArea(val)} className="accent-[#3E5A1E]" />
-                        <span className="text-sm font-medium">{label}</span>
+                    {(Object.keys(DELIVERY_AREA_LABEL) as Area[]).map(val => (
+                      <label key={val} className={`flex h-12 cursor-pointer items-center gap-2 rounded-xl border px-4 transition ${area === val ? 'border-[#4A1418] bg-[#4A1418]/5 ring-1 ring-[#4A1418]' : 'border-[#2A1A16]/20 hover:border-[#2A1A16]/40'}`}>
+                        <input type="radio" name="area" value={val} checked={area === val} onChange={() => setArea(val)} className="accent-[#4A1418]" />
+                        <span className="text-sm font-medium">{DELIVERY_AREA_LABEL[val]}{DELIVERY[val] !== null ? ` · ${taka(DELIVERY[val] as number)}` : ''}</span>
                       </label>
                     ))}
                   </div>
                 </fieldset>
                 <label className="grid gap-1.5">
                   <span className="text-sm font-semibold">কিছু বলার থাকলে (ঐচ্ছিক)</span>
-                  <input value={note} onChange={e => setNote(e.target.value)}
-                    className="h-12 px-4 rounded-xl border border-[#2A2A1C]/20 bg-white focus:outline-none focus:ring-2 focus:ring-[#3E5A1E]/40 focus:border-[#3E5A1E]" placeholder="যেমন: বিকেলে ফোন দেবেন" />
+                  <input value={note} onChange={e => setNote(e.target.value)} className={INPUT} placeholder="যেমন: বিকেলে ফোন দেবেন" />
                 </label>
               </div>
 
-              <dl className="mt-6 rounded-2xl bg-[#FBF7EF] p-5 space-y-2 text-[#2A2A1C]/85">
+              <dl className="mt-6 space-y-2 rounded-2xl bg-[#FBF5EC] p-5 text-[#2A1A16]/85">
                 <div className="flex justify-between"><dt>পণ্যের দাম ({bn(jars)} জার)</dt><dd className="font-semibold">{taka(subtotal)}</dd></div>
-                <div className="flex justify-between gap-4"><dt>ডেলিভারি চার্জ</dt><dd className="font-semibold text-right">{delivery === null ? 'ফোনে কনফার্মের সময় জানানো হবে' : taka(delivery)}</dd></div>
-                <div className="flex justify-between pt-2 border-t border-[#2A2A1C]/10 text-lg"><dt className="font-bold">মোট</dt><dd className="font-bold text-[#22220F]">{taka(total)}{delivery === null ? ' + ডেলিভারি' : ''}</dd></div>
+                <div className="flex justify-between gap-4"><dt>ডেলিভারি চার্জ</dt><dd className="text-right font-semibold">{delivery === null ? 'ফোনে জানানো হবে' : taka(delivery)}</dd></div>
+                <div className="flex justify-between border-t border-[#2A1A16]/10 pt-2 text-lg"><dt className="font-bold">মোট</dt><dd className="font-bold text-[#2A1A16]">{taka(total)}</dd></div>
               </dl>
 
-              {error && <p className="mt-4 rounded-xl bg-red-50 text-red-700 px-4 py-3 text-sm font-semibold" role="alert">{error}</p>}
+              {error && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700" role="alert">{error}</p>}
 
               <button type="submit" disabled={submitting}
-                className="mt-6 w-full bg-[#B45309] hover:bg-[#9A4708] active:scale-[0.99] disabled:opacity-70 text-white text-lg font-bold py-4 rounded-2xl shadow-lg shadow-[#B45309]/20 transition flex items-center justify-center gap-2">
+                className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-[#4A1418] py-4 text-lg font-bold text-white shadow-lg shadow-[#4A1418]/25 transition hover:bg-[#2E0B0E] active:scale-[0.99] disabled:opacity-70">
                 {submitting ? <><Loader2 size={20} className="animate-spin" /> অর্ডার পাঠানো হচ্ছে…</> : 'অর্ডার কনফার্ম করুন — ক্যাশ অন ডেলিভারি'}
               </button>
-              <p className="mt-3 text-center text-sm text-[#2A2A1C]/60">অথবা কল করুন <a href={`tel:${PHONE_TEL}`} className="font-semibold text-[#3E5A1E] underline-offset-2 hover:underline">{PHONE_DISPLAY}</a></p>
+              <p className="mt-3 text-center text-sm text-[#2A1A16]/60">অথবা কল করুন <a href={`tel:${PHONE_TEL}`} className="font-semibold text-[#4A1418] underline-offset-2 hover:underline">{PHONE_DISPLAY}</a></p>
             </form>
           )}
         </div>
       </section>
 
       {/* FAQ */}
-      <section className="max-w-3xl mx-auto px-5 py-14 md:py-20">
-        <h2 className="font-display text-3xl font-bold text-[#22220F]">সাধারণ প্রশ্ন</h2>
-        <div className="mt-6 divide-y divide-[#2A2A1C]/10 border-y border-[#2A2A1C]/10">
+      <section className="mx-auto max-w-3xl px-5 py-14 md:py-20">
+        <h2 className="font-heritage text-3xl font-semibold text-[#4A1418]">সাধারণ প্রশ্ন</h2>
+        <div className="mt-6 divide-y divide-[#2A1A16]/10 border-y border-[#2A1A16]/10">
           {[
+            ['কারা খাবেন?', 'বিবাহিত প্রাপ্তবয়স্ক পুরুষদের কথা ভেবে এই আচার বানানো। অসুখ থাকলে বা নিয়মিত ওষুধ খেলে আগে চিকিৎসকের পরামর্শ নিন।'],
             ['টাকা কীভাবে দেব?', 'ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে ডেলিভারি দেওয়া ব্যক্তির কাছে টাকা দেবেন।'],
             ['অর্ডার কীভাবে নিশ্চিত হয়?', 'অর্ডার করার পর আহরোণ থেকে আপনাকে ফোন করে ঠিকানা আর পরিমাণ মিলিয়ে নেওয়া হবে।'],
-            ['এটা কি ওষুধ?', 'না। এটি প্রাকৃতিক উপাদানে বানানো একটি আচার, কোনো ওষুধ নয়।'],
-            ['আরও কিছু জানার থাকলে?', `WhatsApp বা ফোনে ${PHONE_DISPLAY} নম্বরে যোগাযোগ করুন।`],
+            ['এটা কি ওষুধ?', 'না। এটি প্রাকৃতিক উপাদানে বানানো একটি ভেষজ আচার — খাবার, কোনো ওষুধ নয়।'],
+            ['গোপনে কথা বলতে চাই', `নিশ্চিন্তে WhatsApp বা ফোনে ${PHONE_DISPLAY} নম্বরে যোগাযোগ করুন।`],
           ].map(([q, a]) => (
             <details key={q} className="group py-4">
-              <summary className="cursor-pointer list-none flex justify-between items-center gap-4 font-bold text-lg text-[#22220F]">
-                {q}<span className="text-2xl leading-none text-[#3E5A1E] transition group-open:rotate-45">+</span>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-bold text-[#2A1A16]">
+                {q}<span className="text-2xl leading-none text-[#4A1418] transition group-open:rotate-45">+</span>
               </summary>
-              <p className="mt-2 text-[#2A2A1C]/75 leading-relaxed">{a}</p>
+              <p className="mt-2 leading-relaxed text-[#2A1A16]/75">{a}</p>
             </details>
           ))}
         </div>
       </section>
 
-      <footer className="border-t border-[#2A2A1C]/10">
-        <div className="max-w-6xl mx-auto px-5 py-8 flex flex-col sm:flex-row gap-3 justify-between text-sm text-[#2A2A1C]/65">
-          <p>© ২০২৬ আহরোণ (Ahoroon) · <a href="/" className="hover:text-[#3E5A1E]">ahoroon.com</a></p>
-          <p><a href="/privacy-policy" className="hover:text-[#3E5A1E]">প্রাইভেসি পলিসি</a> · <a href="/refund-policy" className="hover:text-[#3E5A1E]">রিফান্ড পলিসি</a></p>
+      <footer className="border-t border-[#2A1A16]/10">
+        <div className="mx-auto flex max-w-6xl flex-col justify-between gap-3 px-5 py-8 text-sm text-[#2A1A16]/65 sm:flex-row">
+          <p>© ২০২৬ আহরোণ (Ahoroon) · <a href="/" className="hover:text-[#4A1418]">ahoroon.com</a></p>
+          <p><a href="/privacy-policy" className="hover:text-[#4A1418]">গোপনীয়তা নীতিমালা</a> · <a href="/refund-policy" className="hover:text-[#4A1418]">রিটার্ন নীতিমালা</a></p>
         </div>
       </footer>
 
       {/* Mobile sticky action bar */}
       {!orderId && (
-        <div className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur border-t border-[#2A2A1C]/10 px-4 py-3 flex gap-3" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
-          <a href={`tel:${PHONE_TEL}`} className="w-14 shrink-0 rounded-2xl border-2 border-[#3E5A1E]/25 text-[#3E5A1E] flex items-center justify-center" aria-label="কল করুন"><Phone size={22} /></a>
-          <button onClick={goToOrder} className="flex-1 bg-[#B45309] active:scale-[0.99] text-white font-bold text-lg rounded-2xl py-3.5">
+        <div className="fixed inset-x-0 bottom-0 z-50 flex gap-3 border-t border-[#2A1A16]/10 bg-white/95 px-4 py-3 backdrop-blur md:hidden" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+          <a href={`tel:${PHONE_TEL}`} className="flex w-14 shrink-0 items-center justify-center rounded-full border-2 border-[#4A1418]/25 text-[#4A1418]" aria-label="কল করুন"><Phone size={22} /></a>
+          <button onClick={goToOrder} className="flex-1 rounded-full bg-[#4A1418] py-3.5 text-lg font-bold text-white active:scale-[0.99]">
             অর্ডার করুন · {taka(PRODUCT.jarPrice)}
           </button>
         </div>
       )}
     </div>
+  );
+}
+
+const INPUT = 'h-12 rounded-xl border border-[#2A1A16]/20 bg-white px-4 focus:border-[#4A1418] focus:outline-none focus:ring-2 focus:ring-[#4A1418]/30';
+
+/** Small alpana-style ornament used above section titles. */
+function Ornament({ light = false }: { light?: boolean }) {
+  const c = light ? '#E9C46A' : '#B7832F';
+  return (
+    <svg width="96" height="20" viewBox="0 0 96 20" aria-hidden="true">
+      <path d="M2 10h30M64 10h30" stroke={c} strokeWidth="1.5" strokeLinecap="round" />
+      <g fill="none" stroke={c} strokeWidth="1.5">
+        <path d="M48 2c3 4 3 12 0 16c-3-4-3-12 0-16z" />
+        <path d="M40 10c4-3 12-3 16 0c-4 3-12 3-16 0z" />
+      </g>
+      <circle cx="48" cy="10" r="2" fill={c} />
+      <circle cx="35" cy="10" r="1.5" fill={c} />
+      <circle cx="61" cy="10" r="1.5" fill={c} />
+    </svg>
   );
 }
