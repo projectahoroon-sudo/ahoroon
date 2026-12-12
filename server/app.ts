@@ -4,7 +4,7 @@ import nodemailer from "nodemailer";
 import { initializeApp, getApps } from "firebase/app";
 import { getFirestore, doc, getDoc, updateDoc, addDoc, collection, serverTimestamp, onSnapshot, query, orderBy, limit } from "firebase/firestore";
 import firebaseConfig from "../firebase-applet-config.json";
-import { registerSeoRoutes } from "./seo";
+import { registerSeoRoutes, shellStatus } from "./seo";
 import { registerCatalogRoutes } from "./catalog";
 
 export interface CreateAppOptions {
@@ -1246,7 +1246,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
 
   // Health check
   app.get("/api/health", (req, res) => {
-    res.json({ status: "ok" });
+    res.json({ status: "ok", shell: shellStatus() });
   });
 
   return app;

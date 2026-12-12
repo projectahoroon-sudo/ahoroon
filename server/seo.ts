@@ -89,6 +89,11 @@ function inject(html: string, m: Meta): string {
   return html.slice(0, start) + "<!--seo:start-->\n    " + block + "\n    " + html.slice(end);
 }
 
+export function shellStatus() {
+  try { return readFileSync(join(process.cwd(), "dist", "index.html"), "utf8").includes("<!--seo:start-->") ? "file" : "file-without-marker"; }
+  catch { return "fetch"; }
+}
+
 export function registerSeoRoutes(app: Express, getDb: () => Firestore | null) {
   const send = (res: Response, html: string, maxAge = 600) => {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -105,9 +110,11 @@ export function registerSeoRoutes(app: Express, getDb: () => Firestore | null) {
     } catch (e) {
       console.error("[seo] render failed:", e);
       if (shell) return send(res, shell, 60);
-      // Last resort: let the browser load the plain shell.
+      // Last resort: send the visitor to the same page with ?s=1, which vercel.json serves as the plain app shell.
       res.setHeader("Cache-Control", "no-store");
-      res.redirect(302, `/?r=${encodeURIComponent(req.originalUrl)}`);
+      const q = new URLSearchParams(req.query as any);
+      q.set("s", "1");
+      res.redirect(302, `${req.path}?${q.toString()}`);
     }
   };
 
@@ -119,7 +126,7 @@ export function registerSeoRoutes(app: Express, getDb: () => Firestore | null) {
     const p: any = snap.data();
     const real = Number(p.price) > 1;
     const inStock = p.stock === undefined || Number(p.stock) > 0;
-    const desc = p.description || `${p.name} — আহরোণ থেকে কিনুন। সারাদেশে ক্যাশ অন ডেলিভারি।`;
+    const desc = String(p.description || "").replace(/[*#]/g, "") || `${p.name} — আহরোণ থেকে কিনুন। সারাদেশে ক্যাশ অন ডেলিভারি।`;
     return {
       title: p.name,
       description: desc,
