@@ -1,5 +1,8 @@
 import type { Express, Request, Response } from "express";
 import { Firestore, collection, doc, getDoc, getDocs } from "firebase/firestore";
+import { readFileSync } from "fs";
+import { join } from "path";
+import { imgUrl } from "./catalog";
 
 /**
  * Search-engine and social-share support for the single-page shop.
@@ -31,11 +34,20 @@ function packPrice(p: any): number {
 let shellCache: { t: number; html: string } | null = null;
 async function loadShell(req: Request): Promise<string> {
   if (shellCache && Date.now() - shellCache.t < 5 * 60 * 1000) return shellCache.html;
+  // 1) the built index.html shipped with the function (vercel.json includeFiles)
+  for (const p of [join(process.cwd(), "dist", "index.html")]) {
+    try {
+      const html = readFileSync(p, "utf8");
+      if (html.includes("<!--seo:start-->")) { shellCache = { t: Date.now(), html }; return html; }
+    } catch { /* try next */ }
+  }
+  // 2) fall back to fetching it from the site itself
   const host = req.headers["x-forwarded-host"] || req.headers.host;
   const proto = (req.headers["x-forwarded-proto"] as string) || "https";
   const r = await fetch(`${proto}://${host}/index.html`, { headers: { "x-ahoroon-shell": "1" } });
   if (!r.ok) throw new Error(`shell ${r.status}`);
   const html = await r.text();
+  if (!html.includes("<!--seo:start-->")) throw new Error("shell not the app page");
   shellCache = { t: Date.now(), html };
   return html;
 }
@@ -112,14 +124,14 @@ export function registerSeoRoutes(app: Express, getDb: () => Firestore | null) {
       title: p.name,
       description: desc,
       path: `/product/${snap.id}`,
-      image: p.image,
+      image: typeof p.image === "string" && p.image.startsWith("data:") ? imgUrl("products", snap.id, "image", p.image) : p.image,
       type: "product",
       jsonLd: [{
         "@context": "https://schema.org",
         "@type": "Product",
         name: p.name,
         description: desc,
-        image: p.image && !String(p.image).startsWith("data:") ? [absImage(p.image)] : undefined,
+        image: p.image ? [absImage(String(p.image).startsWith("data:") ? imgUrl("products", snap.id, "image", p.image) : p.image)] : undefined,
         brand: { "@type": "Brand", name: "আহরোণ" },
         ...(real ? {
           offers: {

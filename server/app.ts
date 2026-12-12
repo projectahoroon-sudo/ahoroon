@@ -5,6 +5,7 @@ import { initializeApp, getApps } from "firebase/app";
 import { getFirestore, doc, getDoc, updateDoc, addDoc, collection, serverTimestamp, onSnapshot, query, orderBy, limit } from "firebase/firestore";
 import firebaseConfig from "../firebase-applet-config.json";
 import { registerSeoRoutes } from "./seo";
+import { registerCatalogRoutes } from "./catalog";
 
 export interface CreateAppOptions {
   /** Keep a live Firestore listener that emails new orders. Only for a long-running server, never on serverless. */
@@ -1241,6 +1242,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
 
   // Sitemap + server-written page meta for products, categories and landing pages
   registerSeoRoutes(app, () => db);
+  registerCatalogRoutes(app, () => db);
 
   // Health check
   app.get("/api/health", (req, res) => {
