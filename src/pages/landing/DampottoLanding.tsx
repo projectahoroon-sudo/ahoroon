@@ -156,7 +156,7 @@ export default function DampottoLanding() {
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 py-12 md:grid-cols-[1.1fr_0.9fr] md:py-20">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-[#D9A441]/40 px-3.5 py-1.5 text-sm font-semibold text-[#E9C46A]"><Heart size={15} fill="currentColor" /> শুধু বিবাহিত প্রাপ্তবয়স্কদের জন্য</p>
-            <h1 className="mt-5 font-heritage text-[44px] font-semibold leading-[1.15] md:text-7xl">দাম্পত্য আচার</h1>
+            <h1 className="mt-5 font-heritage text-[44px] font-semibold leading-[1.15] text-white md:text-7xl">দাম্পত্য আচার</h1>
             <p className="mt-3 font-heritage text-2xl leading-snug text-[#E9C46A] md:text-3xl">দাম্পত্যে ফিরুক আগের সেই উষ্ণতা</p>
             <p className="mt-5 max-w-[36ch] text-lg leading-relaxed text-white/85">
               বিবাহিত পুরুষের শক্তি, স্ট্যামিনা আর প্রাণশক্তির জন্য — পাহাড়ি কালোজিরা, ওষুধি গাছের শেকড়-বীজ, বনের কাঁচা মধু আর খাঁটি ঘিয়ে পুরোনো ভেষজ ধারায় হাতে বানানো বিশেষ আচার।
@@ -181,8 +181,8 @@ export default function DampottoLanding() {
           </div>
           <div className="relative mx-auto w-full max-w-sm md:mr-0">
             <div className="overflow-hidden rounded-[999px_999px_2rem_2rem] ring-8 ring-[#D9A441]/25">
-              <img src={`${IMG}/jar-1-960.webp`} srcSet={`${IMG}/jar-1-480.webp 480w, ${IMG}/jar-1-960.webp 960w`} sizes="(min-width: 768px) 380px, 85vw"
-                width={960} height={1280} alt="আহরোণের দাম্পত্য আচারের ২৫০ গ্রামের কাচের জার" fetchPriority="high" className="aspect-[3/4] w-full object-cover" />
+              <img src={`${IMG}/meherun-jar-526.webp`} width={526} height={701} sizes="(min-width: 768px) 380px, 85vw"
+                alt="হাতে দাম্পত্য আচারের জার নিয়ে আহরোণের প্রতিষ্ঠাতা মেহেরুন নেছা শাহেলী" fetchPriority="high" className="aspect-[3/4] w-full object-cover" />
             </div>
             <div className="absolute -bottom-5 -left-4 rounded-2xl bg-[#FBF5EC] px-4 py-3 text-[#2A1A16] shadow-2xl sm:-left-8">
               <p className="text-xs font-semibold text-[#7A2329]">উপাদান</p>
@@ -307,9 +307,12 @@ export default function DampottoLanding() {
       </section>
 
       {/* Maker */}
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-[0.8fr_1.2fr] md:py-24">
-        <img src={`${IMG}/meherun-jar-526.webp`} width={526} height={701} loading="lazy" alt="হাতে দাম্পত্য আচারের জার নিয়ে মেহেরুন নেছা শাহেলী"
-          className="mx-auto aspect-[3/4] w-full max-w-sm rounded-[999px_999px_2rem_2rem] object-cover ring-8 ring-[#D9A441]/25" />
+      <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-[1.1fr_0.9fr] md:py-24">
+        <figure>
+          <img src={`${IMG}/tv-meherun-960.webp`} width={960} height={540} loading="lazy" alt="টিভি টকশোতে দাম্পত্য আচার নিয়ে কথা বলছেন মেহেরুন নেছা শাহেলী"
+            className="aspect-video w-full rounded-[2rem] object-cover ring-8 ring-[#D9A441]/20" />
+          <figcaption className="mt-3 text-sm text-[#2A1A16]/60">টিভি টকশোতে দাম্পত্য আচারের গল্প বলছেন মেহেরুন নেছা শাহেলী</figcaption>
+        </figure>
         <div>
           <Ornament />
           <h2 className="mt-4 font-heritage text-3xl font-semibold text-[#4A1418] md:text-[40px]">যিনি নিজ হাতে বানান</h2>
@@ -319,10 +322,7 @@ export default function DampottoLanding() {
           <blockquote className="mt-6 border-l-4 border-[#D9A441] pl-5 font-heritage text-xl leading-relaxed text-[#4A1418]">
             “প্রতিটি উপাদান একদম রুট প্রান্ত থেকে নিজেরা সংগ্রহ করি — একদম ‘র’ আকারে। তাই দাম্পত্য আচার আলাদা।”
           </blockquote>
-          <div className="mt-7 flex items-center gap-4 rounded-2xl bg-[#F1E6D4] p-3">
-            <img src={`${IMG}/tv-meherun-960.webp`} width={160} height={90} loading="lazy" alt="" className="h-16 w-28 shrink-0 rounded-xl object-cover" />
-            <p className="text-[15px] leading-snug text-[#2A1A16]/80">টিভি টকশোতে দাম্পত্য আচারের গল্প বলেছেন তিনি; তাঁর উদ্যোগ নিয়ে প্রতিবেদন ছেপেছে প্রথম আলো।</p>
-          </div>
+          <p className="mt-6 text-[15px] text-[#2A1A16]/70">তাঁর উদ্যোগ নিয়ে প্রতিবেদন ছেপেছে প্রথম আলো।</p>
         </div>
       </section>
 
