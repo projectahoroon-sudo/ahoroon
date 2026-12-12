@@ -8,6 +8,7 @@ import { storeService } from '../services/storeService';
 import { Product, Category } from '../types';
 import { WishlistButton } from '../components/WishlistButton';
 import { ProductCard } from '../components/ProductCard';
+import { RichText } from '../components/RichText';
 import { safeSetItem, safeGetItem } from '../lib/safeStorage';
 import { categoryShortName } from '../lib/categoryArt';
 import { isBuyable, isInStock, hasRealPrice, packPrice, packSize, packStep, unitLabel, formatTaka, toBn, SHOP, sortForShop } from '../lib/shop';
@@ -78,7 +79,7 @@ export default function ProductDetail() {
 
   usePageMeta(product ? {
     title: product.name,
-    description: (product.description || `${product.name} — আহরোণ থেকে কিনুন। সারাদেশে ক্যাশ অন ডেলিভারি।`).slice(0, 160),
+    description: (product.description || `${product.name} — আহরোণ থেকে কিনুন। সারাদেশে ক্যাশ অন ডেলিভারি।`).replace(/[*#]/g, '').slice(0, 160),
     path: `/product/${product.id}`,
     image: product.image,
     type: 'product',
@@ -206,7 +207,7 @@ export default function ProductDetail() {
           </p>
 
           {product.description && (
-            <div className="mt-6 whitespace-pre-line text-[16px] leading-[1.85] text-slate-700">{product.description}</div>
+            <RichText text={product.description} className="mt-6 space-y-3 text-[16px] leading-[1.85] text-slate-700" />
           )}
 
           {/* Buy box */}
