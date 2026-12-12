@@ -125,6 +125,11 @@ export const storeService = {
   },
 
   async getProduct(id: string) {
+    // The cached catalogue already holds every product — no extra database read needed.
+    try {
+      const hit = (await this.getCatalog()).products.find(p => p.id === id);
+      if (hit) return { ...hit } as Product;
+    } catch { /* fall back to Firestore below */ }
     if (checkFirestoreDisabled()) {
       return null;
     }
