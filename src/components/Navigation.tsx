@@ -33,7 +33,10 @@ const MENU_AFTER = [
 function useCategories() {
   const [cats, setCats] = useState<Category[]>([]);
   useEffect(() => {
-    storeService.getCategories().then(c => c && setCats(sortCategories(c))).catch(() => {});
+    storeService.getCatalog().then(c => {
+      const used = new Set(c.products.map(p => (p.category || '').normalize('NFC')));
+      setCats(sortCategories(c.categories.filter(x => used.has(x.id.normalize('NFC')))));
+    }).catch(() => {});
   }, []);
   return cats;
 }
