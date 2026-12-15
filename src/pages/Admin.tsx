@@ -138,30 +138,18 @@ export default function Admin() {
     };
   }, []);
 
-  const loadData = async () => {
-    try {
-      const { seedDatabase } = await import('../seed');
-      await seedDatabase();
-    } catch (e) {
-      console.error('Seed error:', e);
-    }
-    
-    try {
-      const [p, o, c, u, mi] = await Promise.all([
-        adminService.getProducts(),
-        adminService.getOrders(),
-        adminService.getCategories(),
-        adminService.getUsers(),
-        adminService.getManualInvoices()
-      ]);
-      setProducts(p || []);
-      setOrders(o || []);
-      setCategories(c || []);
-      setUsers(u || []);
-      setManualInvoices(mi || []);
-    } catch (e) {
-      console.error('Error fetching admin data:', e);
-    }
+  type DataPart = 'products' | 'orders' | 'categories' | 'users' | 'invoices';
+  // Reload only what changed: one order or product edit no longer re-reads every collection.
+  const loadData = async (parts: DataPart[] = ['products', 'orders', 'categories', 'users', 'invoices']) => {
+    const want = new Set(parts);
+    const jobs: Promise<unknown>[] = [];
+    if (want.has('products')) jobs.push(adminService.getProducts().then(p => setProducts(p || [])));
+    if (want.has('orders')) jobs.push(adminService.getOrders().then(o => setOrders(o || [])));
+    if (want.has('categories')) jobs.push(adminService.getCategories().then(c => setCategories(c || [])));
+    if (want.has('users')) jobs.push(adminService.getUsers().then(u => setUsers(u || [])));
+    if (want.has('invoices')) jobs.push(adminService.getManualInvoices().then(mi => setManualInvoices(mi || [])));
+    const results = await Promise.allSettled(jobs);
+    results.forEach(r => { if (r.status === 'rejected') console.error('Error fetching admin data:', r.reason); });
   };
 
   const handleConfirmDelete = async () => {
@@ -178,7 +166,7 @@ export default function Admin() {
         await adminService.deleteManualInvoice(id);
       }
       setDeleteConfirm(null);
-      loadData();
+      loadData([type === 'invoice' ? 'invoices' : type === 'user' ? 'users' : type === 'category' ? 'categories' : 'products']);
     } catch (e) {
       console.error('Delete error: ', e);
       setDeleteConfirm(null);
@@ -632,7 +620,7 @@ export default function Admin() {
             
             <div className="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm">
               <h3 className="text-xl font-display font-black mb-6">Recent Orders</h3>
-              <OrdersTable orders={orders.slice(0, 5)} onUpdateStatus={loadData} onView={setViewingOrder} onCourierBook={setCourierBookingOrder} />
+              <OrdersTable orders={orders.slice(0, 5)} onUpdateStatus={() => loadData(['orders'])} onView={setViewingOrder} onCourierBook={setCourierBookingOrder} />
             </div>
           </div>
         )}
@@ -680,7 +668,7 @@ export default function Admin() {
 
         {activeTab === 'orders' && (
           <div className="bg-white rounded-[2.5rem] border border-gray-100 shadow-sm overflow-hidden">
-            <OrdersTable orders={orders} onUpdateStatus={loadData} onView={setViewingOrder} onCourierBook={setCourierBookingOrder} />
+            <OrdersTable orders={orders} onUpdateStatus={() => loadData(['orders'])} onView={setViewingOrder} onCourierBook={setCourierBookingOrder} />
           </div>
         )}
 
@@ -767,7 +755,7 @@ export default function Admin() {
             manualInvoices={manualInvoices}
             products={products}
             categories={categories}
-            onRefresh={loadData}
+            onRefresh={() => loadData(['orders', 'invoices'])}
             onAddManualSale={() => {
               setEditingManualInvoice({});
               setIsManualInvoiceModalOpen(true);
@@ -776,7 +764,7 @@ export default function Admin() {
         )}
 
         {activeTab === 'gmail' && (
-          <AdminGmailInbox orders={orders} onOrderUpdated={loadData} />
+          <AdminGmailInbox orders={orders} onOrderUpdated={() => loadData(['orders'])} />
         )}
       </main>
 
@@ -784,7 +772,7 @@ export default function Admin() {
         {isBatchModalOpen && (
           <BatchUploadModal 
             onClose={() => setIsBatchModalOpen(false)} 
-            onSave={loadData} 
+            onSave={() => loadData(['products'])} 
             categories={categories}
           />
         )}
@@ -792,7 +780,7 @@ export default function Admin() {
           <ProductModal 
             product={editingProduct} 
             onClose={() => setIsModalOpen(false)} 
-            onSave={loadData} 
+            onSave={() => loadData(['products'])} 
             categories={categories}
           />
         )}
@@ -800,21 +788,21 @@ export default function Admin() {
           <CategoryModal 
             category={editingCategory} 
             onClose={() => setIsCategoryModalOpen(false)} 
-            onSave={loadData} 
+            onSave={() => loadData(['categories'])} 
           />
         )}
         {isUserModalOpen && (
           <UserModal 
             user={editingUser} 
             onClose={() => setIsUserModalOpen(false)} 
-            onSave={loadData} 
+            onSave={() => loadData(['users'])} 
           />
         )}
         {isManualInvoiceModalOpen && (
           <ManualInvoiceModal 
             invoice={editingManualInvoice} 
             onClose={() => setIsManualInvoiceModalOpen(false)} 
-            onSave={loadData} 
+            onSave={() => loadData(['invoices'])} 
             products={products}
           />
         )}
@@ -822,7 +810,7 @@ export default function Admin() {
           <CourierBookingModal
             order={courierBookingOrder}
             onClose={() => setCourierBookingOrder(null)}
-            onSuccess={loadData}
+            onSuccess={() => loadData(['orders'])}
           />
         )}
         {viewingOrder && (

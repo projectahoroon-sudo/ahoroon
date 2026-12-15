@@ -1,3 +1,4 @@
+import { getUserDoc, forgetUserDoc } from '../lib/userDoc';
 import { useState, useEffect } from 'react';
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -71,9 +72,8 @@ export default function Profile() {
       if (user) {
         // Load details from database
         try {
-          const userDoc = await getDoc(doc(db, 'users', user.uid));
-          if (userDoc.exists()) {
-            const data = userDoc.data();
+          const data = await getUserDoc(user.uid);
+          if (data) {
             setProfile({
               name: data.name || user.displayName || '',
               phone: data.phone || '',
@@ -89,6 +89,7 @@ export default function Profile() {
               email: user.email || '',
             };
             setProfile(defaultProfile);
+            forgetUserDoc(user.uid);
             await setDoc(doc(db, 'users', user.uid), {
               ...defaultProfile,
               points: 0,
@@ -177,6 +178,7 @@ export default function Profile() {
 
     try {
       const userRef = doc(db, 'users', currentUser.uid);
+      forgetUserDoc();
       await updateDoc(userRef, {
         name: profile.name,
         phone: profile.phone,

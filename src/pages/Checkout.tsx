@@ -1,3 +1,4 @@
+import { getUserDoc } from '../lib/userDoc';
 import { useState, useEffect } from 'react';
 import { DELIVERY_FEES, DELIVERY_AREA_LABEL, type DeliveryArea } from '../lib/delivery';
 import React from 'react';
@@ -33,9 +34,8 @@ export default function Checkout() {
       const currentUser = auth.currentUser;
       if (currentUser) {
         try {
-          const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
-          if (userDoc.exists()) {
-            const data = userDoc.data();
+          const data = await getUserDoc(currentUser.uid);
+          if (data) {
             setFormData({
               name: data.name || currentUser.displayName || '',
               phone: data.phone || '',
@@ -172,14 +172,7 @@ export default function Checkout() {
         }
       }
 
-      // Clear product list caches in localStorage so fresh stock levels are fetched
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith('products')) {
-          localStorage.removeItem(key);
-          i--; // Adjust index since we removed an item
-        }
-      }
+      // Stock shown in the shop comes from the cached catalogue; nothing to clear here.
       
       // Add to public activity for Social Proof
       await addDoc(collection(db, 'public_activity'), {
