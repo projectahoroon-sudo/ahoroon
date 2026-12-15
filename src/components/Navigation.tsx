@@ -56,7 +56,7 @@ const AnnouncementBar = () => (
     <div className="container-site flex h-9 items-center justify-center gap-6 md:justify-between">
       <p className="flex items-center gap-2 truncate">
         <Truck size={15} className="shrink-0 text-honey" />
-        <span className="truncate">সারাদেশে ক্যাশ অন ডেলিভারি<span className="hidden sm:inline"> · ঢাকায় ডেলিভারি ৳৮০, ঢাকার বাইরে ৳১৩০</span></span>
+        <span className="truncate">সারাদেশে ক্যাশ অন ডেলিভারি<span className="hidden sm:inline"> · ডেলিভারি ঢাকায় ৳৮০, বাইরে ৳১৩০ (প্রথম কেজি)</span></span>
       </p>
       <a href={`tel:${SHOP.phoneIntl}`} className="hidden items-center gap-2 font-medium text-white hover:text-honey md:flex">
         <Phone size={14} className="text-honey" />

@@ -33,7 +33,7 @@ export const Footer = () => (
       <div className="container-site grid gap-4 py-6 text-[14px] sm:grid-cols-3">
         {[
           { icon: HandCoins, t: 'ক্যাশ অন ডেলিভারি', s: 'পণ্য হাতে পেয়ে মূল্য পরিশোধ' },
-          { icon: Truck, t: 'সারাদেশে ডেলিভারি', s: 'ঢাকায় ৳৮০ · ঢাকার বাইরে ৳১৩০' },
+          { icon: Truck, t: 'সারাদেশে ডেলিভারি', s: 'ঢাকায় ৳৮০ · বাইরে ৳১৩০ (১ কেজি), প্রতি কেজি +৳২০' },
           { icon: MessageCircle, t: 'সরাসরি কথা বলুন', s: `ফোন / WhatsApp: ${toBn(SHOP.phone)}` },
         ].map(({ icon: I, t, s }) => (
           <div key={t} className="flex items-center gap-3">

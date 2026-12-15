@@ -1,6 +1,6 @@
 import { getUserDoc } from '../lib/userDoc';
 import { useState, useEffect } from 'react';
-import { DELIVERY_FEES, DELIVERY_AREA_LABEL, type DeliveryArea } from '../lib/delivery';
+import { DELIVERY_FEES, DELIVERY_AREA_LABEL, EXTRA_PER_KG, deliveryFee as feeFor, lineKg, type DeliveryArea } from '../lib/delivery';
 import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -20,7 +20,8 @@ export default function Checkout() {
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState('');
   const [deliveryArea, setDeliveryArea] = useState<DeliveryArea>('dhaka');
-  const deliveryFee = DELIVERY_FEES[deliveryArea];
+  const parcelKg = cart.reduce((kg, i) => kg + lineKg(i.unit, i.cartQuantity), 0);
+  const deliveryFee = feeFor(deliveryArea, parcelKg);
   const grandTotal = total + deliveryFee;
   const [formData, setFormData] = useState({
     name: '',
@@ -273,10 +274,11 @@ export default function Checkout() {
                       <input type="radio" name="deliveryArea" value={area} checked={deliveryArea === area} onChange={() => setDeliveryArea(area)} className="accent-[#5A5A40]" />
                       <span className="text-sm font-bold text-gray-900">{DELIVERY_AREA_LABEL[area]}</span>
                     </span>
-                    <span className="text-sm font-bold text-primary">৳{DELIVERY_FEES[area]}</span>
+                    <span className="text-sm font-bold text-primary">৳{feeFor(area, parcelKg)}</span>
                   </label>
                 ))}
               </div>
+              <p className="text-xs text-gray-500">প্রথম ১ কেজি ঢাকায় ৳{DELIVERY_FEES.dhaka}, ঢাকার বাইরে ৳{DELIVERY_FEES.outside}; এরপর প্রতি কেজিতে ৳{EXTRA_PER_KG} যোগ হয়।</p>
             </section>
 
             <section className="space-y-4">

@@ -93,7 +93,7 @@ function Hero() {
             {[
               { icon: Sprout, t: 'কৃষক ও কারিগরের কাছ থেকে সরাসরি' },
               { icon: HandCoins, t: 'পণ্য হাতে পেয়ে মূল্য পরিশোধ' },
-              { icon: Truck, t: 'ঢাকায় ৳৮০ · সারাদেশে ৳১৩০' },
+              { icon: Truck, t: 'ঢাকায় ৳৮০ · সারাদেশে ৳১৩০ থেকে' },
             ].map(({ icon: I, t }) => (
               <li key={t} className="flex items-center gap-2.5">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><I size={17} /></span>
