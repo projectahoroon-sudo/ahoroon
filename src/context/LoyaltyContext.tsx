@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { auth, db } from '../lib/firebase';
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { getUserDoc, forgetUserDoc } from '../lib/userDoc';
 
 interface LoyaltyData {
   points: number;
@@ -27,9 +28,8 @@ export const LoyaltyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const unsub = auth.onAuthStateChanged(async (user) => {
       if (user) {
         const userRef = doc(db, 'users', user.uid);
-        const snapshot = await getDoc(userRef);
-        if (snapshot.exists()) {
-          const data = snapshot.data();
+        const data = await getUserDoc(user.uid).catch(() => null);
+        if (data) {
           setLoyalty({
             points: data.points || 0,
             tier: data.tier || 'Bronze',
@@ -37,6 +37,7 @@ export const LoyaltyProvider: React.FC<{ children: React.ReactNode }> = ({ child
           });
         } else {
           // Initialize user data if doesn't exist
+          forgetUserDoc(user.uid);
           setDoc(userRef, {
             email: user.email || '',
             points: 0,
@@ -68,6 +69,7 @@ export const LoyaltyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     else if (loyalty.lifetimeSpent > 20000) newTier = 'Gold';
     else if (loyalty.lifetimeSpent > 5000) newTier = 'Silver';
 
+    forgetUserDoc(user.uid);
     await updateDoc(userRef, {
       points: newPoints,
       tier: newTier
@@ -79,6 +81,7 @@ export const LoyaltyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (!user || loyalty.points < amount) return false;
 
     const userRef = doc(db, 'users', user.uid);
+    forgetUserDoc(user.uid);
     await updateDoc(userRef, {
       points: loyalty.points - amount
     });
