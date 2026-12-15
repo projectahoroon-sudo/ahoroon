@@ -1,8 +1,8 @@
 import type { Express, Request, Response } from "express";
-import { Firestore, collection, doc, getDoc, getDocs } from "firebase/firestore";
+import type { Firestore } from "firebase/firestore";
 import { readFileSync } from "fs";
 import { join } from "path";
-import { imgUrl } from "./catalog";
+import { getCatalog } from "./catalog";
 
 /**
  * Search-engine and social-share support for the single-page shop.
@@ -121,9 +121,10 @@ export function registerSeoRoutes(app: Express, getDb: () => Firestore | null) {
   app.get("/product/:id", render(async req => {
     const db = getDb();
     if (!db) return null;
-    const snap = await getDoc(doc(db, "products", String(req.params.id)));
-    if (!snap.exists()) return null;
-    const p: any = snap.data();
+    const id = String(req.params.id);
+    const p: any = (await getCatalog(db)).products.find((x: any) => x.id === id);
+    if (!p) return null;
+    const snap = { id };
     const real = Number(p.price) > 1;
     const inStock = p.stock === undefined || Number(p.stock) > 0;
     const desc = String(p.description || "").replace(/[*#]/g, "") || `${p.name} — আহরোণ থেকে কিনুন। সারাদেশে ক্যাশ অন ডেলিভারি।`;
@@ -131,14 +132,14 @@ export function registerSeoRoutes(app: Express, getDb: () => Firestore | null) {
       title: p.name,
       description: desc,
       path: `/product/${snap.id}`,
-      image: typeof p.image === "string" && p.image.startsWith("data:") ? imgUrl("products", snap.id, "image", p.image) : p.image,
+      image: p.image,
       type: "product",
       jsonLd: [{
         "@context": "https://schema.org",
         "@type": "Product",
         name: p.name,
         description: desc,
-        image: p.image ? [absImage(String(p.image).startsWith("data:") ? imgUrl("products", snap.id, "image", p.image) : p.image)] : undefined,
+        image: p.image ? [absImage(p.image)] : undefined,
         brand: { "@type": "Brand", name: "আহরোণ" },
         ...(real ? {
           offers: {
@@ -165,9 +166,10 @@ export function registerSeoRoutes(app: Express, getDb: () => Firestore | null) {
     }
     const db = getDb();
     if (!db) return null;
-    const snap = await getDoc(doc(db, "categories", id));
-    if (!snap.exists()) return null;
-    const c: any = snap.data();
+    const want = nfc(id);
+    const c: any = (await getCatalog(db)).categories.find((x: any) => nfc(x.id) === want);
+    if (!c) return null;
+    const snap = { id: c.id };
     return {
       title: `${c.name} — আহরোণ`,
       description: `${c.name} — কৃষক ও কারিগরের কাছ থেকে সরাসরি সংগ্রহ করা খাঁটি পণ্য। সারাদেশে ক্যাশ অন ডেলিভারি।`,
@@ -199,9 +201,9 @@ export function registerSeoRoutes(app: Express, getDb: () => Firestore | null) {
     try {
       const db = getDb();
       if (db) {
-        const [cats, prods] = await Promise.all([getDocs(collection(db, "categories")), getDocs(collection(db, "products"))]);
-        cats.forEach(c => urls.push({ loc: `/category/${encodeURIComponent(nfc(c.id))}`, pri: "0.7", freq: "weekly" }));
-        prods.forEach(p => urls.push({ loc: `/product/${p.id}`, pri: "0.8", freq: "weekly" }));
+        const { categories: cats, products: prods } = await getCatalog(db);
+        cats.forEach((c: any) => urls.push({ loc: `/category/${encodeURIComponent(nfc(c.id))}`, pri: "0.7", freq: "weekly" }));
+        prods.forEach((p: any) => urls.push({ loc: `/product/${p.id}`, pri: "0.8", freq: "weekly" }));
       }
     } catch (e) {
       console.error("[seo] sitemap data failed:", e);

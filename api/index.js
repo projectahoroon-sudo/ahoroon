@@ -3,7 +3,7 @@ import express from "express";
 import { GoogleGenAI } from "@google/genai";
 import nodemailer from "nodemailer";
 import { initializeApp, getApps } from "firebase/app";
-import { getFirestore, doc as doc3, getDoc as getDoc3, updateDoc, addDoc, collection as collection3, serverTimestamp, onSnapshot, query, orderBy, limit } from "firebase/firestore";
+import { getFirestore, doc as doc2, getDoc as getDoc2, updateDoc, addDoc, collection as collection2, serverTimestamp, onSnapshot, query, orderBy, limit } from "firebase/firestore";
 
 // firebase-applet-config.json
 var firebase_applet_config_default = {
@@ -19,7 +19,6 @@ var firebase_applet_config_default = {
 };
 
 // server/seo.ts
-import { collection as collection2, doc as doc2, getDoc as getDoc2, getDocs as getDocs2 } from "firebase/firestore";
 import { readFileSync } from "fs";
 import { join } from "path";
 
@@ -68,7 +67,25 @@ function clean(col, id, data) {
   return out;
 }
 var memo = null;
-var MEMO_MS = 5 * 60 * 1e3;
+var MEMO_MS = 15 * 60 * 1e3;
+var inflight = null;
+async function getCatalog(db) {
+  if (!memo || Date.now() - memo.t > MEMO_MS) {
+    if (!inflight) {
+      inflight = buildCatalog(db).then((body) => {
+        memo = { t: Date.now(), body, data: JSON.parse(body) };
+      }).finally(() => {
+        inflight = null;
+      });
+    }
+    try {
+      await inflight;
+    } catch (e) {
+      if (!memo) throw e;
+    }
+  }
+  return memo.data;
+}
 async function buildCatalog(db) {
   const read = async (col) => {
     try {
@@ -101,11 +118,9 @@ async function buildCatalog(db) {
 function registerCatalogRoutes(app2, getDb) {
   app2.get("/api/catalog", async (_req, res) => {
     try {
-      if (!memo || Date.now() - memo.t > MEMO_MS) {
-        const db = getDb();
-        if (!db) throw new Error("db not ready");
-        memo = { t: Date.now(), body: await buildCatalog(db) };
-      }
+      const db = getDb();
+      if (!db) throw new Error("db not ready");
+      await getCatalog(db);
       res.setHeader("Content-Type", "application/json; charset=utf-8");
       res.setHeader("Cache-Control", "public, max-age=60, s-maxage=900, stale-while-revalidate=86400, stale-if-error=86400");
       res.status(200).send(memo.body);
@@ -243,9 +258,10 @@ function registerSeoRoutes(app2, getDb) {
   app2.get("/product/:id", render(async (req) => {
     const db = getDb();
     if (!db) return null;
-    const snap = await getDoc2(doc2(db, "products", String(req.params.id)));
-    if (!snap.exists()) return null;
-    const p = snap.data();
+    const id = String(req.params.id);
+    const p = (await getCatalog(db)).products.find((x) => x.id === id);
+    if (!p) return null;
+    const snap = { id };
     const real = Number(p.price) > 1;
     const inStock = p.stock === void 0 || Number(p.stock) > 0;
     const desc = String(p.description || "").replace(/[*#]/g, "") || `${p.name} \u2014 \u0986\u09B9\u09B0\u09CB\u09A3 \u09A5\u09C7\u0995\u09C7 \u0995\u09BF\u09A8\u09C1\u09A8\u0964 \u09B8\u09BE\u09B0\u09BE\u09A6\u09C7\u09B6\u09C7 \u0995\u09CD\u09AF\u09BE\u09B6 \u0985\u09A8 \u09A1\u09C7\u09B2\u09BF\u09AD\u09BE\u09B0\u09BF\u0964`;
@@ -253,14 +269,14 @@ function registerSeoRoutes(app2, getDb) {
       title: p.name,
       description: desc,
       path: `/product/${snap.id}`,
-      image: typeof p.image === "string" && p.image.startsWith("data:") ? imgUrl("products", snap.id, "image", p.image) : p.image,
+      image: p.image,
       type: "product",
       jsonLd: [{
         "@context": "https://schema.org",
         "@type": "Product",
         name: p.name,
         description: desc,
-        image: p.image ? [absImage(String(p.image).startsWith("data:") ? imgUrl("products", snap.id, "image", p.image) : p.image)] : void 0,
+        image: p.image ? [absImage(p.image)] : void 0,
         brand: { "@type": "Brand", name: "\u0986\u09B9\u09B0\u09CB\u09A3" },
         ...real ? {
           offers: {
@@ -286,9 +302,10 @@ function registerSeoRoutes(app2, getDb) {
     }
     const db = getDb();
     if (!db) return null;
-    const snap = await getDoc2(doc2(db, "categories", id));
-    if (!snap.exists()) return null;
-    const c = snap.data();
+    const want = nfc(id);
+    const c = (await getCatalog(db)).categories.find((x) => nfc(x.id) === want);
+    if (!c) return null;
+    const snap = { id: c.id };
     return {
       title: `${c.name} \u2014 \u0986\u09B9\u09B0\u09CB\u09A3`,
       description: `${c.name} \u2014 \u0995\u09C3\u09B7\u0995 \u0993 \u0995\u09BE\u09B0\u09BF\u0997\u09B0\u09C7\u09B0 \u0995\u09BE\u099B \u09A5\u09C7\u0995\u09C7 \u09B8\u09B0\u09BE\u09B8\u09B0\u09BF \u09B8\u0982\u0997\u09CD\u09B0\u09B9 \u0995\u09B0\u09BE \u0996\u09BE\u0981\u099F\u09BF \u09AA\u09A3\u09CD\u09AF\u0964 \u09B8\u09BE\u09B0\u09BE\u09A6\u09C7\u09B6\u09C7 \u0995\u09CD\u09AF\u09BE\u09B6 \u0985\u09A8 \u09A1\u09C7\u09B2\u09BF\u09AD\u09BE\u09B0\u09BF\u0964`,
@@ -318,7 +335,7 @@ function registerSeoRoutes(app2, getDb) {
     try {
       const db = getDb();
       if (db) {
-        const [cats, prods] = await Promise.all([getDocs2(collection2(db, "categories")), getDocs2(collection2(db, "products"))]);
+        const { categories: cats, products: prods } = await getCatalog(db);
         cats.forEach((c) => urls.push({ loc: `/category/${encodeURIComponent(nfc(c.id))}`, pri: "0.7", freq: "weekly" }));
         prods.forEach((p) => urls.push({ loc: `/product/${p.id}`, pri: "0.8", freq: "weekly" }));
       }
@@ -485,8 +502,8 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
     processingOrders.add(orderId);
     try {
       console.log(`[ORDER_NOTIFICATION] Processing order: ${orderId}`);
-      const orderRef = doc3(db, "orders", orderId);
-      const orderSnap = await getDoc3(orderRef);
+      const orderRef = doc2(db, "orders", orderId);
+      const orderSnap = await getDoc2(orderRef);
       if (!orderSnap.exists()) {
         return { status: 404, error: `Order ${orderId} not found in database.` };
       }
@@ -497,7 +514,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
       }
       let logoUrl = "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=200";
       try {
-        const settingsSnap = await getDoc3(doc3(db, "settings", "general"));
+        const settingsSnap = await getDoc2(doc2(db, "settings", "general"));
         if (settingsSnap.exists()) {
           const settingsData = settingsSnap.data();
           if (settingsData && settingsData.logoUrl) {
@@ -976,7 +993,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
   }
   if (db && opts.enableOrderWatcher) {
     let isInitialOrderSnapshot = true;
-    const recentOrdersQuery = query(collection3(db, "orders"), orderBy("createdAt", "desc"), limit(10));
+    const recentOrdersQuery = query(collection2(db, "orders"), orderBy("createdAt", "desc"), limit(10));
     onSnapshot(recentOrdersQuery, (snapshot) => {
       if (isInitialOrderSnapshot) {
         isInitialOrderSnapshot = false;
@@ -1091,7 +1108,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
       let savedToDb = false;
       if (db) {
         try {
-          await addDoc(collection3(db, "contacts"), {
+          await addDoc(collection2(db, "contacts"), {
             name: sanitizedName,
             email: sanitizedEmail,
             subject: sanitizedSubject,
@@ -1358,7 +1375,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
       }
       if (db) {
         try {
-          const orderRef = doc3(db, "orders", orderId);
+          const orderRef = doc2(db, "orders", orderId);
           await updateDoc(orderRef, {
             status: "shipped",
             courier: courierProvider,

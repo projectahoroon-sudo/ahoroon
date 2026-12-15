@@ -57,8 +57,23 @@ function clean(col: string, id: string, data: any) {
   return out;
 }
 
-let memo: { t: number; body: string } | null = null;
-const MEMO_MS = 5 * 60 * 1000;
+let memo: { t: number; body: string; data: any } | null = null;
+const MEMO_MS = 15 * 60 * 1000;
+let inflight: Promise<void> | null = null;
+
+/** The catalogue, built at most once per 15 minutes per server instance and shared by every route
+ *  (shop catalogue, product/category share pages, sitemap), so those routes cost no extra reads. */
+export async function getCatalog(db: Firestore): Promise<any> {
+  if (!memo || Date.now() - memo.t > MEMO_MS) {
+    if (!inflight) {
+      inflight = buildCatalog(db)
+        .then(body => { memo = { t: Date.now(), body, data: JSON.parse(body) }; })
+        .finally(() => { inflight = null; });
+    }
+    try { await inflight; } catch (e) { if (!memo) throw e; }
+  }
+  return memo!.data;
+}
 
 async function buildCatalog(db: Firestore): Promise<string> {
   const read = async (col: string) => {
@@ -89,14 +104,12 @@ async function buildCatalog(db: Firestore): Promise<string> {
 export function registerCatalogRoutes(app: Express, getDb: () => Firestore | null) {
   app.get("/api/catalog", async (_req: Request, res: Response) => {
     try {
-      if (!memo || Date.now() - memo.t > MEMO_MS) {
-        const db = getDb();
-        if (!db) throw new Error("db not ready");
-        memo = { t: Date.now(), body: await buildCatalog(db) };
-      }
+      const db = getDb();
+      if (!db) throw new Error("db not ready");
+      await getCatalog(db);
       res.setHeader("Content-Type", "application/json; charset=utf-8");
       res.setHeader("Cache-Control", "public, max-age=60, s-maxage=900, stale-while-revalidate=86400, stale-if-error=86400");
-      res.status(200).send(memo.body);
+      res.status(200).send(memo!.body);
     } catch (e) {
       console.error("[catalog] failed:", (e as Error).message);
       if (memo) {
