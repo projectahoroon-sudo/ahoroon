@@ -3,7 +3,7 @@ import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../../lib/firebase';
 import { initMetaPixel, trackPixel } from '../../lib/metaPixel';
 import { initAnalytics, trackPageView, gaEvent } from '../../lib/analytics';
-import { DELIVERY_FEES, DELIVERY_AREA_LABEL, type DeliveryArea } from '../../lib/delivery';
+import { DELIVERY_AREA_LABEL, deliveryFee, type DeliveryArea } from '../../lib/delivery';
 import { Phone, MessageCircle, Minus, Plus, ShieldCheck, Truck, Leaf, Sun, Flame, Snowflake, Hand, CheckCircle2, AlertTriangle, Loader2, Heart } from 'lucide-react';
 
 /* ------------------------------------------------------------------
@@ -17,8 +17,6 @@ const PRODUCT = {
   jarPrice: 1100,                    // ৳ per 250 g jar (owner, Dec 2026)
   maxJars: 10,
 };
-// Delivery charge in ৳ by area (shared with the shop checkout). null = not decided → "confirmed by phone".
-const DELIVERY: Record<DeliveryArea, number | null> = DELIVERY_FEES;
 const PHONE_DISPLAY = '০১৭৯৬-৩৬১০২৪';
 const PHONE_TEL = '+8801796361024';
 const WHATSAPP = 'https://wa.me/8801796361024?text=' + encodeURIComponent('আসসালামু আলাইকুম, দাম্পত্য আচার সম্পর্কে জানতে চাই।');
@@ -43,7 +41,8 @@ export default function DampottoLanding() {
   const formRef = useRef<HTMLElement>(null);
 
   const subtotal = jars * PRODUCT.jarPrice;
-  const delivery = DELIVERY[area];
+  const parcelKg = (jars * PRODUCT.jarGrams) / 1000;
+  const delivery: number | null = deliveryFee(area, parcelKg);
   const total = subtotal + (delivery ?? 0);
 
   useEffect(() => {
@@ -117,7 +116,7 @@ export default function DampottoLanding() {
       }).catch(() => {});
 
       trackPixel('Purchase', { content_ids: [PRODUCT.id], content_name: PRODUCT.name, content_type: 'product', value: total, currency: 'BDT', num_items: jars }, ref.id);
-      gaEvent('purchase', { transaction_id: ref.id, value: total, currency: 'BDT', shipping: DELIVERY[area], items: [{ item_id: PRODUCT.id, item_name: PRODUCT.name, quantity: jars, price: PRODUCT.jarPrice }] });
+      gaEvent('purchase', { transaction_id: ref.id, value: total, currency: 'BDT', shipping: delivery, items: [{ item_id: PRODUCT.id, item_name: PRODUCT.name, quantity: jars, price: PRODUCT.jarPrice }] });
       setOrderId(ref.id);
       requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     } catch (err) {
@@ -330,8 +329,8 @@ export default function DampottoLanding() {
       <section className="mx-auto grid max-w-6xl gap-6 px-5 pb-16 md:grid-cols-2 md:pb-24">
         <div className="rounded-[1.75rem] bg-white p-7 ring-1 ring-[#4A1418]/10">
           <h2 className="font-display text-2xl font-bold text-[#2A1A16] md:text-3xl">কীভাবে খাবেন</h2>
-          <p className="mt-4 text-lg leading-relaxed text-[#2A1A16]/80">প্রাকৃতিক নানা উপাদানে তৈরি বলে এই আচার বেশ কড়া। তাই প্রতিদিন খুব অল্প পরিমাণে, নিয়মিত খান। সঙ্গে পর্যাপ্ত ঘুম, প্রোটিনসমৃদ্ধ খাবার আর মানসিক প্রশান্তি — এতে উপকার আরও ভালো পাওয়া যায়।</p>
-          <p className="mt-3 text-[#2A1A16]/70">খাওয়ার পরিমাণ নিয়ে প্রশ্ন থাকলে অর্ডারের সময় আমাদের জিজ্ঞেস করুন।</p>
+          <p className="mt-4 text-lg leading-relaxed text-[#2A1A16]/80">সপ্তাহে ২–৩ দিন, রাতে ভরা পেটে, আধা চা-চামচ করে খান। ২৫০ গ্রামের এক জারে প্রায় এক মাস চলে।</p>
+          <p className="mt-3 text-[#2A1A16]/70">সঙ্গে পর্যাপ্ত ঘুম, প্রোটিনসমৃদ্ধ খাবার আর মানসিক প্রশান্তি রাখুন।</p>
         </div>
         <div className="rounded-[1.75rem] bg-[#FFF4E2] p-7 ring-1 ring-[#B45309]/25">
           <h2 className="flex items-center gap-2 font-display text-2xl font-bold text-[#2A1A16] md:text-3xl"><AlertTriangle size={24} className="text-[#B45309]" /> সতর্কতা</h2>
@@ -397,7 +396,7 @@ export default function DampottoLanding() {
                     {(Object.keys(DELIVERY_AREA_LABEL) as Area[]).map(val => (
                       <label key={val} className={`flex h-12 cursor-pointer items-center gap-2 rounded-xl border px-4 transition ${area === val ? 'border-[#4A1418] bg-[#4A1418]/5 ring-1 ring-[#4A1418]' : 'border-[#2A1A16]/20 hover:border-[#2A1A16]/40'}`}>
                         <input type="radio" name="area" value={val} checked={area === val} onChange={() => setArea(val)} className="accent-[#4A1418]" />
-                        <span className="text-sm font-medium">{DELIVERY_AREA_LABEL[val]}{DELIVERY[val] !== null ? ` · ${taka(DELIVERY[val] as number)}` : ''}</span>
+                        <span className="text-sm font-medium">{DELIVERY_AREA_LABEL[val]} · {taka(deliveryFee(val, parcelKg))}</span>
                       </label>
                     ))}
                   </div>
@@ -432,6 +431,7 @@ export default function DampottoLanding() {
         <div className="mt-6 divide-y divide-[#2A1A16]/10 border-y border-[#2A1A16]/10">
           {[
             ['কারা খাবেন?', 'বিবাহিত প্রাপ্তবয়স্ক পুরুষদের কথা ভেবে এই আচার বানানো। অসুখ থাকলে বা নিয়মিত ওষুধ খেলে আগে চিকিৎসকের পরামর্শ নিন।'],
+            ['কীভাবে খাব, এক জারে কতদিন চলে?', 'সপ্তাহে ২–৩ দিন রাতে ভরা পেটে আধা চা-চামচ করে। ২৫০ গ্রামের এক জারে প্রায় এক মাস চলে।'],
             ['টাকা কীভাবে দেব?', 'ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে ডেলিভারি দেওয়া ব্যক্তির কাছে টাকা দেবেন।'],
             ['অর্ডার কীভাবে নিশ্চিত হয়?', 'অর্ডার করার পর আহরোণ থেকে আপনাকে ফোন করে ঠিকানা আর পরিমাণ মিলিয়ে নেওয়া হবে।'],
             ['এটা কি ওষুধ?', 'না। এটি প্রাকৃতিক উপাদানে বানানো একটি ভেষজ আচার — খাবার, কোনো ওষুধ নয়।'],
