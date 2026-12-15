@@ -256,7 +256,7 @@ export default function ProductDetail() {
             </li>
             <li className="flex items-center gap-3 rounded-2xl bg-white p-4 ring-1 ring-sand">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Truck size={19} /></span>
-              <span className="text-[14px]"><span className="block font-semibold text-accent-deep">ডেলিভারি চার্জ</span><span className="text-slate-500">ঢাকায় ৳৮০ · ঢাকার বাইরে ৳১৩০</span></span>
+              <span className="text-[14px]"><span className="block font-semibold text-accent-deep">ডেলিভারি চার্জ</span><span className="text-slate-500">ঢাকায় ৳৮০ · ঢাকার বাইরে ৳১৩০ (প্রথম ১ কেজি), এরপর প্রতি কেজিতে +৳২০</span></span>
             </li>
           </ul>
 
