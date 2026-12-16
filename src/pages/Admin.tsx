@@ -114,6 +114,8 @@ export default function Admin() {
         const adminStatus = await adminService.isAdmin();
         setIsAdmin(adminStatus);
         if (adminStatus) {
+           // Admin-only console helper for bulk image fixes (Firestore rules still enforce admin).
+           (window as any).__ahoroonAdmin = { updateProduct: adminService.updateProduct.bind(adminService) };
            loadData();
            adminService.getSettings().then(settings => {
              if (settings && settings.logoUrl) setSiteLogo(settings.logoUrl);
