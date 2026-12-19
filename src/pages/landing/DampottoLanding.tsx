@@ -169,7 +169,7 @@ export default function DampottoLanding() {
                 এখনই অর্ডার করুন
               </button>
               <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-4 font-bold text-white transition hover:bg-white/10">
-                <MessageCircle size={20} /> গোপনে WhatsApp-এ জিজ্ঞেস করুন
+                <MessageCircle size={20} /> WhatsApp-এ জিজ্ঞেস করুন
               </a>
             </div>
             <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/75">
@@ -433,7 +433,7 @@ export default function DampottoLanding() {
             ['টাকা কীভাবে দেব?', 'ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে ডেলিভারি দেওয়া ব্যক্তির কাছে টাকা দেবেন।'],
             ['অর্ডার কীভাবে নিশ্চিত হয়?', 'অর্ডার করার পর আহরোণ থেকে আপনাকে ফোন করে ঠিকানা আর পরিমাণ মিলিয়ে নেওয়া হবে।'],
             ['এটা কি ওষুধ?', 'না। এটি প্রাকৃতিক উপাদানে বানানো একটি ভেষজ আচার — খাবার, কোনো ওষুধ নয়।'],
-            ['গোপনে কথা বলতে চাই', `নিশ্চিন্তে WhatsApp বা ফোনে ${PHONE_DISPLAY} নম্বরে যোগাযোগ করুন।`],
+            ['ডেলিভারিতে কি গোপনীয়তা রক্ষা করা হয়?', 'হ্যাঁ, অবশ্যই। আপনার ব্যক্তিগত বিষয়ের প্রতি আমরা পূর্ণ সম্মান রাখি। অর্ডার থেকে ডেলিভারি পর্যন্ত আপনার তথ্য কারও সঙ্গে শেয়ার করা হয় না, আর পণ্যটি সর্বোচ্চ গোপনীয়তা রক্ষা করে যত্নের সঙ্গে প্যাক করে সরাসরি আপনার হাতে পৌঁছে দেওয়া হয়।'],
           ].map(([q, a]) => (
             <details key={q} className="group py-4">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-bold text-[#2A1A16]">
