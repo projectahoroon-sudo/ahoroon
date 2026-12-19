@@ -14,7 +14,7 @@ export const CATEGORIES: Category[] = [
   { id: 'প্রাকৃতিক-মিষ্টি', name: 'প্রাকৃতিক মিষ্টি', icon: 'Candy', image: 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=300&q=80', slug: 'natural-sweeteners' },
   { id: 'প্রাকৃতিক-নির্যাস', name: 'প্রাকৃতিক নির্যাস', icon: 'Droplet', image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=300&q=80', slug: 'natural-extracts' },
   { id: 'আদরের-শিশুদের-খাদ্য', name: 'আদরের শিশুদের খাদ্য', icon: 'Baby', image: 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=300&q=80', slug: 'baby-food' },
-  { id: 'প্রাকৃতিক-গুল্মলতার-পুনর্জীবনদায়ী-প্রাচীন-প্রতিকার', name: 'প্রাকৃতিক গুল্মলতার পুনর্জীবনদায়ী প্রাচীন প্রতিকার', icon: 'Leaf', image: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300&q=80', slug: 'herbal-remedies' },
+  { id: 'প্রাকৃতিক-গুল্মলতার-পুনর্জীবনদায়ী-প্রাচীন-প্রতিকার', name: 'প্রাকৃতিক ভেষজ ও গুল্মলতা', icon: 'Leaf', image: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300&q=80', slug: 'herbal-remedies' },
   { id: 'নিরাপদ-ড্রাই-ফিশ', name: 'নিরাপদ ড্রাই ফিশ', icon: 'Fish', image: 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?w=300&q=80', slug: 'dry-fish' },
   { id: 'নিরাপদ-তরতাজা-আমিষ', name: 'নিরাপদ তরতাজা আমিষ', icon: 'Drumstick', image: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=300&q=80', slug: 'fresh-protein' },
   { id: 'অন্যান্য', name: 'অন্যান্য', icon: 'MoreHorizontal', image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&q=80', slug: 'others' },
