@@ -446,6 +446,7 @@ export default function DampottoLanding() {
       </section>
 
       <footer className="border-t border-[#2A1A16]/10">
+        <p className="mx-auto max-w-6xl px-5 pt-7 text-center font-heritage text-[15px] leading-relaxed text-[#4A1418] sm:text-base">বাংলার হারিয়ে যাওয়া আদি খাদ্য পুনরুদ্ধারের উদ্যোগ,<br className="sm:hidden" /> সঠিক তথ্যে জনসচেতনতার অঙ্গীকার</p>
         <div className="mx-auto flex max-w-6xl flex-col justify-between gap-3 px-5 py-8 text-sm text-[#2A1A16]/65 sm:flex-row">
           <p>© ২০২৬ আহরোণ (Ahoroon) · <a href="/" className="hover:text-[#4A1418]">ahoroon.com</a></p>
           <p><a href="/privacy-policy" className="hover:text-[#4A1418]">গোপনীয়তা নীতিমালা</a> · <a href="/refund-policy" className="hover:text-[#4A1418]">রিটার্ন নীতিমালা</a></p>
