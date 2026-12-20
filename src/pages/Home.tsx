@@ -80,6 +80,7 @@ function Hero() {
           <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-slate-600 md:text-lg">
             পাহাড়ের জুমের চাল, আদি জাতের দেশি ধান, ঘানিতে ভাঙা তেল, চাকের মধু আর ঘরে তৈরি ঐতিহ্যবাহী খাবার — কৃষক ও কারিগরের হাত থেকে সংগ্রহ করে পৌঁছে দিই আপনার দরজায়।
           </p>
+          <p className="mt-4 max-w-xl font-heritage text-[16px] leading-relaxed text-primary md:text-[17px]">বাংলার হারিয়ে যাওয়া আদি খাদ্য পুনরুদ্ধারের উদ্যোগ, সঠিক তথ্যে জনসচেতনতার অঙ্গীকার</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link to="/category/all" className="group inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(11,99,53,0.8)] transition hover:bg-primary-deep active:scale-[0.98]">
               পণ্য দেখুন <ArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" />
