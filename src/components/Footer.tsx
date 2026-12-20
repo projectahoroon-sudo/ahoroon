@@ -50,7 +50,7 @@ export const Footer = () => (
           <img src={LOGO_SRC} alt="আহরোণ" width={150} height={50} loading="lazy" className="h-10 w-auto" />
         </Link>
         <p className="mt-5 max-w-xs text-[15px] leading-relaxed">
-          বাংলার ঐতিহ্যবাহী খাবার ভেজালমুক্তভাবে আপনার পরিবারের কাছে পৌঁছে দেওয়ার একটি বিশ্বস্ত উদ্যোগ।
+          বাংলার হারিয়ে যাওয়া আদি খাদ্য পুনরুদ্ধারের উদ্যোগ, সঠিক তথ্যে জনসচেতনতার অঙ্গীকার।
         </p>
         <div className="mt-5 flex gap-2.5">
           <a href={SHOP.facebook} target="_blank" rel="noopener noreferrer" aria-label="ফেসবুক পেজ" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 transition hover:bg-white hover:text-primary-deep"><Facebook size={18} /></a>
