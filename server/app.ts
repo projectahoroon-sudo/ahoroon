@@ -191,7 +191,35 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
   // Deduplication lock for concurrent /api/orders/notify and Firestore watcher triggers
   const processingOrders = new Set<string>();
 
-  async function dispatchOrderNotificationEmail(orderId: string, gmailToken?: string): Promise<any> {
+  /** Firestore's SDK keeps retrying for a long time when the daily quota is used up; give up early instead. */
+  function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error("database read timed out")), ms);
+      p.then(v => { clearTimeout(t); resolve(v); }, e => { clearTimeout(t); reject(e); });
+    });
+  }
+
+  /** Accept the customer's own copy of the order only if it has a sane shape. */
+  function cleanSubmittedOrder(o: any): any | null {
+    const text = (v: any, max: number) => (typeof v === 'string' ? v : '').slice(0, max);
+    const num = (v: any) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+    if (!o || typeof o !== 'object' || !Array.isArray(o.items) || !o.items.length || o.items.length > 50) return null;
+    const c = o.customer || {};
+    if (!text(c.name, 200) || !text(c.phone, 30) || !text(c.address, 1000)) return null;
+    return {
+      items: o.items.map((i: any) => ({
+        name: text(i?.name, 200), price: num(i?.price), cartQuantity: num(i?.cartQuantity) || 1,
+        unit: text(i?.unit, 40), variant: text(i?.variant, 100),
+      })),
+      subtotal: num(o.subtotal), deliveryCharge: num(o.deliveryCharge), total: num(o.total),
+      deliveryArea: text(o.deliveryArea, 60), notes: text(o.notes, 1000),
+      paymentMethod: text(o.paymentMethod, 60) || 'Cash on Delivery', status: 'pending',
+      // No customer e-mail here: unverified data must never decide who we send mail to.
+      customer: { name: text(c.name, 200), phone: text(c.phone, 30), address: text(c.address, 1000) },
+    };
+  }
+
+  async function dispatchOrderNotificationEmail(orderId: string, gmailToken?: string, submittedOrder?: any): Promise<any> {
     if (!orderId || typeof orderId !== 'string' || !orderId.trim() || orderId.length > 128) {
       return { status: 400, error: "Valid orderId is required" };
     }
@@ -209,12 +237,25 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
       console.log(`[ORDER_NOTIFICATION] Processing order: ${orderId}`);
 
       const orderRef = doc(db, 'orders', orderId);
-      const orderSnap = await getDoc(orderRef);
-      if (!orderSnap.exists()) {
-        return { status: 404, error: `Order ${orderId} not found in database.` };
+      let orderData: any;
+      let readFailed = false;
+      try {
+        const orderSnap = await withTimeout(getDoc(orderRef), 6000);
+        if (!orderSnap.exists()) {
+          return { status: 404, error: `Order ${orderId} not found in database.` };
+        }
+        orderData = orderSnap.data();
+      } catch (readErr: any) {
+        // Daily read quota used up (or a network problem): the shop must still hear about the order.
+        const copy = cleanSubmittedOrder(submittedOrder);
+        if (!copy) throw readErr;
+        // Writes have their own quota. The security rules accept this write only for a real order whose
+        // e-mail has not been sent yet, so it also proves the order exists.
+        await withTimeout(updateDoc(orderRef, { updatedAt: serverTimestamp() }), 8000);
+        console.warn(`[ORDER_NOTIFICATION] Database unreadable (${readErr?.message}); using the submitted copy of ${orderId}.`);
+        orderData = copy;
+        readFailed = true;
       }
-
-      const orderData = orderSnap.data();
 
       // Prevent duplicate notification emails
       if (orderData.adminEmailSent) {
@@ -224,8 +265,8 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
 
       // Fetch custom company logo from settings if available
       let logoUrl = "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=200";
-      try {
-        const settingsSnap = await getDoc(doc(db, 'settings', 'general'));
+      if (!readFailed) try {
+        const settingsSnap = await withTimeout(getDoc(doc(db, 'settings', 'general')), 5000);
         if (settingsSnap.exists()) {
           const settingsData = settingsSnap.data();
           if (settingsData && settingsData.logoUrl) {
@@ -727,7 +768,8 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
         }
       }
 
-      await updateDoc(orderRef, { adminEmailSent: true });
+      await withTimeout(updateDoc(orderRef, { adminEmailSent: true }), 5000)
+        .catch(e => console.warn("[EMAIL_FLAG] could not mark the order as e-mailed:", e?.message));
       console.log(`[EMAIL_SUCCESS] Email sent successfully. MessageID: ${info.messageId}`);
       return { status: 200, success: true, emailSent: true, messageId: info.messageId };
 
@@ -769,10 +811,10 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
 
   // Automatic Order Notification Email Endpoint
   app.post("/api/orders/notify", async (req, res) => {
-    const { orderId } = req.body || {};
+    const { orderId, order } = req.body || {};
     const authHeader = req.headers.authorization;
     const gmailToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
-    const result = await dispatchOrderNotificationEmail(orderId, gmailToken);
+    const result = await dispatchOrderNotificationEmail(orderId, gmailToken, order);
     const { status = 200, ...body } = result;
     return res.status(status).json(body);
   });

@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import type { Firestore } from "firebase/firestore";
 import { readFileSync } from "fs";
 import { join } from "path";
-import { getCatalog } from "./catalog";
+import { getSharedCatalog } from "./catalog";
 
 /**
  * Search-engine and social-share support for the single-page shop.
@@ -119,10 +119,8 @@ export function registerSeoRoutes(app: Express, getDb: () => Firestore | null) {
   };
 
   app.get("/product/:id", render(async req => {
-    const db = getDb();
-    if (!db) return null;
     const id = String(req.params.id);
-    const p: any = (await getCatalog(db)).products.find((x: any) => x.id === id);
+    const p: any = (await getSharedCatalog()).products.find((x: any) => x.id === id);
     if (!p) return null;
     const snap = { id };
     const real = Number(p.price) > 1;
@@ -164,10 +162,8 @@ export function registerSeoRoutes(app: Express, getDb: () => Firestore | null) {
         path: "/category/all",
       };
     }
-    const db = getDb();
-    if (!db) return null;
     const want = nfc(id);
-    const c: any = (await getCatalog(db)).categories.find((x: any) => nfc(x.id) === want);
+    const c: any = (await getSharedCatalog()).categories.find((x: any) => nfc(x.id) === want);
     if (!c) return null;
     const snap = { id: c.id };
     return {
@@ -199,9 +195,8 @@ export function registerSeoRoutes(app: Express, getDb: () => Firestore | null) {
       { loc: "/privacy-policy", pri: "0.3", freq: "yearly" },
     ];
     try {
-      const db = getDb();
-      if (db) {
-        const { categories: cats, products: prods } = await getCatalog(db);
+      {
+        const { categories: cats, products: prods } = await getSharedCatalog();
         cats.forEach((c: any) => urls.push({ loc: `/category/${encodeURIComponent(nfc(c.id))}`, pri: "0.7", freq: "weekly" }));
         prods.forEach((p: any) => urls.push({ loc: `/product/${p.id}`, pri: "0.8", freq: "weekly" }));
       }

@@ -9,12 +9,14 @@ const STATIC = new Set<string>(staticImages as string[]);
  * Read-protection for the free-tier Firestore database (50,000 document reads per day, no way to raise it).
  *
  *  - GET /api/catalog: products, categories, producers, press and banners in one JSON, cached on Vercel's
- *    edge for 15 minutes. Thousands of visitors then cost only a few hundred reads a day instead of
+ *    edge for 45 minutes. Thousands of visitors then cost only a few hundred reads a day instead of
  *    ~110 reads per visit.
  *  - GET /api/img/:col/:id: the photos that are stored inside documents as base64 text are served as real
  *    image files with a year-long cache, so they are no longer re-downloaded with every product list.
  *    The URL carries a short fingerprint of the photo, so a photo replaced in the admin gets a new URL.
  */
+
+const SITE = "https://www.ahoroon.com";
 
 const COLS = new Set(["products", "producers", "press", "sliders", "settings"]);
 const IMG_FIELDS: Record<string, string[]> = {
@@ -58,11 +60,34 @@ function clean(col: string, id: string, data: any) {
 }
 
 let memo: { t: number; body: string; data: any } | null = null;
-const MEMO_MS = 15 * 60 * 1000;
+const MEMO_MS = 45 * 60 * 1000;
 let inflight: Promise<void> | null = null;
 
-/** The catalogue, built at most once per 15 minutes per server instance and shared by every route
+/** The catalogue, built at most once per 45 minutes per server instance and shared by every route
  *  (shop catalogue, product/category share pages, sitemap), so those routes cost no extra reads. */
+async function savedSnapshot(): Promise<string | null> {
+  try {
+    const r = await fetch(`${SITE}/catalog-snapshot.json`, { signal: AbortSignal.timeout(6000) });
+    return r.ok ? await r.text() : null;
+  } catch { return null; }
+}
+
+/** For share pages and the sitemap: use the edge-cached /api/catalog, so a cold server start costs no
+ *  database reads (each one used to read the whole catalogue again and drained the daily quota). */
+let shared: { t: number; data: any } | null = null;
+export async function getSharedCatalog(): Promise<any> {
+  if (shared && Date.now() - shared.t < 10 * 60 * 1000) return shared.data;
+  let body: string | null = null;
+  try {
+    const r = await fetch(`${SITE}/api/catalog`, { signal: AbortSignal.timeout(12000) });
+    if (r.ok) body = await r.text();
+  } catch { /* use the snapshot */ }
+  body = body || await savedSnapshot();
+  if (!body) throw new Error("catalog unavailable");
+  shared = { t: Date.now(), data: JSON.parse(body) };
+  return shared.data;
+}
+
 export async function getCatalog(db: Firestore): Promise<any> {
   if (!memo || Date.now() - memo.t > MEMO_MS) {
     if (!inflight) {
@@ -78,7 +103,10 @@ export async function getCatalog(db: Firestore): Promise<any> {
 async function buildCatalog(db: Firestore): Promise<string> {
   const read = async (col: string) => {
     try {
-      const snap = await getDocs(collection(db, col));
+      const snap = await Promise.race([
+        getDocs(collection(db, col)),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timed out")), 8000)),
+      ]);
       return snap.docs.map(d => clean(col, d.id, d.data()));
     } catch (e) {
       console.error(`[catalog] ${col} failed:`, (e as Error).message);
@@ -108,7 +136,7 @@ export function registerCatalogRoutes(app: Express, getDb: () => Firestore | nul
       if (!db) throw new Error("db not ready");
       await getCatalog(db);
       res.setHeader("Content-Type", "application/json; charset=utf-8");
-      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=900, stale-while-revalidate=86400, stale-if-error=86400");
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=2700, stale-while-revalidate=86400, stale-if-error=86400");
       res.status(200).send(memo!.body);
     } catch (e) {
       console.error("[catalog] failed:", (e as Error).message);
@@ -116,6 +144,12 @@ export function registerCatalogRoutes(app: Express, getDb: () => Firestore | nul
         res.setHeader("Content-Type", "application/json; charset=utf-8");
         res.setHeader("Cache-Control", "public, max-age=30, s-maxage=120");
         return res.status(200).send(memo.body);
+      }
+      const snapshot = await savedSnapshot();
+      if (snapshot) {
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.setHeader("Cache-Control", "public, max-age=60, s-maxage=600");
+        return res.status(200).send(snapshot);
       }
       res.setHeader("Cache-Control", "no-store");
       res.status(503).json({ error: "catalog unavailable" });
