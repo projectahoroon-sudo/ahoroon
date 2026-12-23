@@ -209,7 +209,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
     return {
       items: o.items.map((i: any) => ({
         name: text(i?.name, 200), price: num(i?.price), cartQuantity: num(i?.cartQuantity) || 1,
-        unit: text(i?.unit, 40), variant: text(i?.variant, 100),
+        unit: text(i?.unit, 40), variant: text(i?.variant, 100), selectedSize: text(i?.selectedSize, 100),
       })),
       subtotal: num(o.subtotal), deliveryCharge: num(o.deliveryCharge), total: num(o.total),
       deliveryArea: text(o.deliveryArea, 60), notes: text(o.notes, 1000),
@@ -744,6 +744,23 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
         },
       });
 
+      // Printable invoice + delivery label. If the PDF cannot be made, the e-mail still goes out without it.
+      const orderPdf = async (withLabel: boolean) => {
+        try {
+          const { buildOrderPdf, shortOrderNo } = await import("./order-pdf");
+          const created = orderData.createdAt?.toDate ? orderData.createdAt.toDate() : new Date();
+          const content = await buildOrderPdf({
+            orderId, date: created, items, subtotal, deliveryCharge, discount, total: grandTotal, withLabel,
+            customer: { name: customerName, phone: customerPhone, address: customer.address || 'N/A', email: customerEmail },
+            deliveryArea: orderData.deliveryArea, notes: customerNotes,
+          });
+          return [{ filename: `Ahoroon-Order-${shortOrderNo(orderId)}.pdf`, content, contentType: 'application/pdf' }];
+        } catch (pdfErr) {
+          console.error('[ORDER_PDF_FAILED]', pdfErr);
+          return [];
+        }
+      };
+
       // 1) Notify the shop (one or more addresses, comma-separated in ADMIN_ORDER_EMAIL)
       console.log(`[SMTP_SEND] Dispatching order email to: ${adminOrderEmail}`);
       const info = await transporter.sendMail({
@@ -751,6 +768,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
         to: adminOrderEmail,
         subject: subject,
         html: emailHtml,
+        attachments: await orderPdf(true),
       });
 
       // 2) Separate copy for the customer, if they gave an e-mail (never reveals the shop's addresses)
@@ -762,6 +780,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
             to: custEmail,
             subject: `আহরোণ — আপনার অর্ডার পেয়েছি (#${orderId})`,
             html: emailHtml,
+            attachments: await orderPdf(false),
           });
         } catch (custErr) {
           console.error('[SMTP_CUSTOMER_COPY_FAILED]', custErr);
