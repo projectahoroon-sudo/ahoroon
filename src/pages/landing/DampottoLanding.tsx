@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { notifyShop, rememberOrder, normalizeBdPhone } from '../../lib/lastOrder';
 import { auth, db } from '../../lib/firebase';
 import { initMetaPixel, trackPixel } from '../../lib/metaPixel';
 import { initAnalytics, trackPageView, gaEvent } from '../../lib/analytics';
@@ -38,6 +39,7 @@ export default function DampottoLanding() {
   const [submitting, setSubmitting] = useState(false);
   const [orderId, setOrderId] = useState<string | null>(null);
   const checkoutTracked = useRef(false);
+  const submittingRef = useRef(false);
   const formRef = useRef<HTMLElement>(null);
 
   const subtotal = jars * PRODUCT.jarPrice;
@@ -67,14 +69,16 @@ export default function DampottoLanding() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submittingRef.current) return;
     setError('');
-    const cleanPhone = phone.replace(/[\s\-()]/g, '').replace(/^\+?88/, '');
+    const cleanPhone = normalizeBdPhone(phone);
     if (name.trim().length < 2) return setError('আপনার নাম লিখুন।');
-    if (!/^01[3-9]\d{8}$/.test(cleanPhone)) return setError('সঠিক মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX)।');
+    if (!cleanPhone) return setError('সঠিক মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX)।');
     if (address.trim().length < 8) return setError('পুরো ঠিকানা লিখুন (বাসা/রোড, এলাকা, থানা, জেলা)।');
 
+    submittingRef.current = true;
     setSubmitting(true);
+    const slowTimer = window.setTimeout(() => setError('ইন্টারনেট একটু ধীর, অর্ডার পাঠানো হচ্ছে। পাতাটি বন্ধ করবেন না। বেশি দেরি হলে কল করুন ' + PHONE_DISPLAY + '।'), 10000);
     try {
       const orderData = {
         items: [{
@@ -91,9 +95,9 @@ export default function DampottoLanding() {
         deliveryCharge: delivery ?? 0,
         total,
         customer: {
-          name: name.trim(),
+          name: name.trim().slice(0, 200),
           phone: cleanPhone,
-          address: address.trim(),
+          address: address.trim().slice(0, 1000),
           email: '',
         },
         deliveryArea: DELIVERY_AREA_LABEL[area],
@@ -108,21 +112,20 @@ export default function DampottoLanding() {
       const ref = await addDoc(collection(db, 'orders'), orderData);
 
       // Order e-mail to the shop (server). The order is already saved even if this fails.
-      fetch('/api/orders/notify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        keepalive: true,
-        body: JSON.stringify({ orderId: ref.id }),
-      }).catch(() => {});
+      void notifyShop(ref.id, orderData);
+      rememberOrder(ref.id, orderData);
 
       trackPixel('Purchase', { content_ids: [PRODUCT.id], content_name: PRODUCT.name, content_type: 'product', value: total, currency: 'BDT', num_items: jars }, ref.id);
       gaEvent('purchase', { transaction_id: ref.id, value: total, currency: 'BDT', shipping: delivery, items: [{ item_id: PRODUCT.id, item_name: PRODUCT.name, quantity: jars, price: PRODUCT.jarPrice }] });
+      setError('');
       setOrderId(ref.id);
       requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     } catch (err) {
       console.error('Landing order failed', err);
       setError('অর্ডারটি পাঠানো যায়নি। আবার চেষ্টা করুন, অথবা সরাসরি কল করুন ' + PHONE_DISPLAY + '।');
     } finally {
+      window.clearTimeout(slowTimer);
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
