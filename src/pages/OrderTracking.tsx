@@ -4,19 +4,26 @@ import { motion } from 'motion/react';
 import { Package, Truck, CheckCircle2, ChevronLeft, MapPin, Phone, MessageSquare } from 'lucide-react';
 import { db, auth } from '../lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
+import { recallOrder } from '../lib/lastOrder';
 
 
 const STATUS_STEPS = [
-  { id: 'pending', label: 'Order Placed', icon: Package },
-  { id: 'processing', label: 'Processing', icon: CheckCircle2 },
-  { id: 'shipped', label: 'On the Way', icon: Truck },
-  { id: 'delivered', label: 'Delivered', icon: CheckCircle2 },
+  { id: 'pending', label: 'অর্ডার পেয়েছি', icon: Package },
+  { id: 'processing', label: 'প্যাক হচ্ছে', icon: CheckCircle2 },
+  { id: 'shipped', label: 'কুরিয়ারে', icon: Truck },
+  { id: 'delivered', label: 'ডেলিভারি হয়েছে', icon: CheckCircle2 },
 ];
+
+const STATUS_BN: Record<string, string> = {
+  pending: 'অর্ডার পেয়েছি', processing: 'প্যাক হচ্ছে', shipped: 'কুরিয়ারে', out_for_delivery: 'কুরিয়ারে', delivered: 'ডেলিভারি হয়েছে', cancelled: 'বাতিল',
+};
 
 export default function OrderTracking() {
   const { orderId } = useParams();
-  const [order, setOrder] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [order, setOrder] = useState<any>(() => recallOrder(orderId));
+  const [loading, setLoading] = useState(!order);
+  const [justPlaced] = useState(!!order);
+  const [readFailed, setReadFailed] = useState(false);
 
   // Simulated live location
 
@@ -31,6 +38,7 @@ export default function OrderTracking() {
         }
       } catch (err) {
         console.error(err);
+        setReadFailed(true);
       } finally {
         setLoading(false);
       }
@@ -40,6 +48,13 @@ export default function OrderTracking() {
   }, [orderId]);
 
   if (loading) return <div className="p-8 text-center">অর্ডারের তথ্য আনা হচ্ছে…</div>;
+  if (!order && readFailed) return (
+    <div className="mx-auto max-w-lg px-6 py-12 text-center space-y-4">
+      <p className="text-lg font-bold text-gray-900">অর্ডারের তথ্য এই মুহূর্তে দেখানো যাচ্ছে না</p>
+      <p className="text-base leading-relaxed text-gray-700">সাময়িক সমস্যার কারণে তথ্যটি আনা যায়নি। আপনার অর্ডার নম্বর <b>#{orderId?.slice(-8).toUpperCase()}</b>। একটু পরে আবার দেখুন, অথবা কল / WhatsApp করুন।</p>
+      <a href="tel:+8801796361024" className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white"><Phone size={16} /> ০১৭৯৬৩৬১০২৪</a>
+    </div>
+  );
   if (!order) return <div className="p-8 text-center uppercase font-bold text-slate-600">অর্ডারটি খুঁজে পাওয়া যায়নি</div>;
 
   const currentStepIndex = STATUS_STEPS.findIndex(s => s.id === order.status);
@@ -50,14 +65,24 @@ export default function OrderTracking() {
         <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
           <Link to="/" className="inline-flex items-center gap-2 text-slate-700 hover:text-primary transition-colors text-sm font-bold">
             <ChevronLeft size={16} />
-            Back to Home
+            হোমে ফিরুন
           </Link>
           {auth.currentUser && (
             <Link to="/profile" className="inline-flex items-center gap-2 text-slate-700 hover:text-primary transition-colors text-sm font-bold">
-              View Profile / Orders
+              আমার অর্ডারসমূহ
             </Link>
           )}
         </div>
+
+        {justPlaced && (
+          <div role="status" className="mb-6 flex items-start gap-3 rounded-2xl border border-primary/20 bg-primary/10 p-5">
+            <CheckCircle2 size={26} className="shrink-0 text-primary" />
+            <div>
+              <p className="text-lg font-bold text-primary">আলহামদুলিল্লাহ, আপনার অর্ডার আমরা পেয়েছি</p>
+              <p className="mt-1 text-base leading-relaxed text-gray-700">আহরোণ থেকে শীঘ্রই ফোন করে অর্ডারটি নিশ্চিত করা হবে।</p>
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Status Column */}
@@ -69,7 +94,7 @@ export default function OrderTracking() {
                   <h1 className="text-xl font-bold font-display text-gray-900">#{orderId?.slice(-8).toUpperCase()}</h1>
                 </div>
                 <div className="bg-primary/10 text-primary px-3 py-1 rounded-full text-xs font-bold uppercase">
-                  {order.status}
+                  {STATUS_BN[order.status] || order.status}
                 </div>
               </div>
 

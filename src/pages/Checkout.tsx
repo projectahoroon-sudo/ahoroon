@@ -1,5 +1,5 @@
 import { getUserDoc } from '../lib/userDoc';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { DELIVERY_FEES, DELIVERY_AREA_LABEL, EXTRA_PER_KG, deliveryFee as feeFor, lineKg, type DeliveryArea } from '../lib/delivery';
 import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
@@ -8,6 +8,7 @@ import { ShoppingBag, ChevronLeft, Truck, CreditCard, ShieldCheck, User } from '
 import { useCart } from '../hooks/useCart';
 import { useLoyalty } from '../context/LoyaltyContext';
 import { auth, db } from '../lib/firebase';
+import { rememberOrder, notifyShop, normalizeBdPhone } from '../lib/lastOrder';
 import { collection, addDoc, serverTimestamp, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { getGmailAccessToken } from '../lib/workspaceAuth';
 import { trackPixel } from '../lib/metaPixel';
@@ -19,6 +20,8 @@ export default function Checkout() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState('');
+  const [slow, setSlow] = useState(false);
+  const submittingRef = useRef(false);
   const [deliveryArea, setDeliveryArea] = useState<DeliveryArea>('dhaka');
   const parcelKg = cart.reduce((kg, i) => kg + lineKg(i.unit, i.cartQuantity), 0);
   const deliveryFee = feeFor(deliveryArea, parcelKg);
@@ -70,28 +73,31 @@ export default function Checkout() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return; // a second tap must never create a second order
     setFormError('');
     if (!formData.name.trim() || !formData.phone.trim() || !formData.address.trim()) {
       setFormError('অনুগ্রহ করে আপনার নাম, ফোন নম্বর এবং ডেলিভারি ঠিকানা পূরণ করুন।');
       setLoading(false);
       return;
     }
-    const normalizedPhone = formData.phone.replace(/[\s\-()]/g, '').replace(/^\+?88/, '');
-    if (!/^01[3-9]\d{8}$/.test(normalizedPhone)) {
+    const normalizedPhone = normalizeBdPhone(formData.phone);
+    if (!normalizedPhone) {
       setFormError('সঠিক মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX)।');
       setLoading(false);
       return;
     }
+    submittingRef.current = true;
     setLoading(true);
+    const slowTimer = window.setTimeout(() => setSlow(true), 10000);
 
     try {
       const orderData = {
         // Slim line items: full product objects (with photos) can push the order past Firestore's 1 MB limit.
         items: cart.map(i => ({
           id: i.id,
-          name: i.name,
-          price: i.price,
-          cartQuantity: i.cartQuantity,
+          name: i.name || '',
+          price: Number(i.price) || 0,
+          cartQuantity: Number(i.cartQuantity) || 1,
           unit: i.unit || '',
           size: i.size ?? null,
           category: i.category || '',
@@ -104,9 +110,9 @@ export default function Checkout() {
         deliveryArea: DELIVERY_AREA_LABEL[deliveryArea],
         total: grandTotal,
         customer: {
-          name: formData.name.trim(),
+          name: formData.name.trim().slice(0, 200),
           phone: normalizedPhone,
-          address: formData.address.trim(),
+          address: formData.address.trim().slice(0, 1000),
           email: formData.email.trim(),
         },
         userId: auth.currentUser?.uid || 'guest',
@@ -116,86 +122,73 @@ export default function Checkout() {
 
       const docRef = await addDoc(collection(db, 'orders'), orderData);
 
-      // Trigger automatic order notification email immediately on backend (with keepalive + retry)
-      try {
-        const gmailToken = getGmailAccessToken();
-        const headers: Record<string, string> = {
-          'Content-Type': 'application/json',
-        };
-        if (gmailToken) {
-          headers['Authorization'] = `Bearer ${gmailToken}`;
-        }
-
-        const triggerNotify = () =>
-          fetch('/api/orders/notify', {
-            method: 'POST',
-            headers,
-            keepalive: true,
-            body: JSON.stringify({
-              orderId: docRef.id,
-            }),
-          });
-
-        let notifyResponse = await triggerNotify();
-        if (!notifyResponse.ok) {
-          await new Promise(resolve => setTimeout(resolve, 1000));
-          notifyResponse = await triggerNotify();
-        }
-        const notifyResult = await notifyResponse.json().catch(() => null);
-        if (notifyResult?.success) {
-          console.log(`[EMAIL_TRIGGER] Order notification completed. Email sent: ${notifyResult.emailSent}.`);
-        } else if (notifyResult?.error) {
-          console.error("[EMAIL_TRIGGER_ERROR] Backend notified error:", notifyResult.error);
-        }
-      } catch (notifyErr) {
-        console.error("Failed to trigger order notification API:", notifyErr);
-      }
-
-      // Decrement product stock in Firestore
-      for (const item of cart) {
-        if (item.id) {
-          try {
-            const productRef = doc(db, 'products', item.id);
-            const productDoc = await getDoc(productRef);
-            if (productDoc.exists()) {
-              const productData = productDoc.data();
-              if (productData && typeof productData.stock === 'number' && productData.stock > 0) {
-                const currentStock = productData.stock;
-                const newStock = Math.max(0, currentStock - item.cartQuantity);
-                if (newStock < currentStock) {
-                  await updateDoc(productRef, { stock: newStock });
-                }
-              }
-            }
-          } catch (stockErr) {
-            console.error("Failed to decrement stock for item:", item.id, stockErr);
-          }
-        }
-      }
-
-      // Stock shown in the shop comes from the cached catalogue; nothing to clear here.
-      
-      // Add to public activity for Social Proof
-      await addDoc(collection(db, 'public_activity'), {
-        userName: formData.name.split(' ')[0], // Only first name for privacy
-        productName: cart[0].name,
-        type: 'purchase',
-        createdAt: serverTimestamp()
-      });
-      
-      // Add loyalty points (1 point for every ৳100)
-      if (auth.currentUser) {
-        await addPoints(Math.floor(total / 100));
-      }
-
+      // The order is saved. Show the confirmation straight away; nothing below may delay or undo it.
+      const orderedItems = [...cart];
+      rememberOrder(docRef.id, orderData);
       trackPixel('Purchase', { value: grandTotal, currency: 'BDT', num_items: cart.length, content_ids: cart.map(i => i.id), content_type: 'product' }, docRef.id);
       gaEvent('purchase', { transaction_id: docRef.id, value: grandTotal, currency: 'BDT', shipping: deliveryFee, items: cart.map(i => ({ item_id: i.id, item_name: i.name, price: i.price, quantity: i.cartQuantity })) });
       clearCart();
       navigate(`/order-tracking/${docRef.id}`);
+
+      const afterOrder = async () => {
+        // Trigger automatic order notification email immediately on backend (with keepalive + retry)
+        try {
+          const gmailToken = getGmailAccessToken();
+          const headers: Record<string, string> = {};
+          if (gmailToken) {
+            headers['Authorization'] = `Bearer ${gmailToken}`;
+          }
+
+          await notifyShop(docRef.id, orderData, headers);
+        } catch (notifyErr) {
+          console.error("Failed to trigger order notification API:", notifyErr);
+        }
+
+        // Decrement product stock in Firestore
+        for (const item of orderedItems) {
+          if (item.id) {
+            try {
+              const productRef = doc(db, 'products', item.id);
+              const productDoc = await getDoc(productRef);
+              if (productDoc.exists()) {
+                const productData = productDoc.data();
+                if (productData && typeof productData.stock === 'number' && productData.stock > 0) {
+                  const currentStock = productData.stock;
+                  const newStock = Math.max(0, currentStock - item.cartQuantity);
+                  if (newStock < currentStock) {
+                    await updateDoc(productRef, { stock: newStock });
+                  }
+                }
+              }
+            } catch (stockErr) {
+              console.error("Failed to decrement stock for item:", item.id, stockErr);
+            }
+          }
+        }
+
+        // Stock shown in the shop comes from the cached catalogue; nothing to clear here.
+      
+        // Add to public activity for Social Proof
+        await addDoc(collection(db, 'public_activity'), {
+          userName: formData.name.split(' ')[0], // Only first name for privacy
+          productName: orderedItems[0].name,
+          type: 'purchase',
+          createdAt: serverTimestamp()
+        });
+      
+        // Add loyalty points (1 point for every ৳100)
+        if (auth.currentUser) {
+          await addPoints(Math.floor(total / 100));
+        }
+      };
+      afterOrder().catch(err => console.error('Post-order step failed (the order itself is saved):', err));
     } catch (err) {
       console.error(err);
-      alert('Something went wrong. Please try again.');
+      setFormError('অর্ডারটি পাঠানো যায়নি। আবার চেষ্টা করুন, অথবা কল / WhatsApp করুন ০১৭৯৬৩৬১০২৪ নম্বরে।');
     } finally {
+      window.clearTimeout(slowTimer);
+      submittingRef.current = false;
+      setSlow(false);
       setLoading(false);
     }
   };
@@ -355,6 +348,12 @@ export default function Checkout() {
                 </div>
               )}
 
+              {slow && (
+                <div role="status" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm font-semibold">
+                  ইন্টারনেট একটু ধীর, অর্ডার পাঠানো হচ্ছে। পাতাটি বন্ধ করবেন না। বেশি দেরি হলে কল করুন ০১৭৯৬৩৬১০২৪।
+                </div>
+              )}
+
               {formError && (
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
                   {formError}
@@ -366,9 +365,9 @@ export default function Checkout() {
                 disabled={loading}
                 className="w-full button-primary py-5 text-base flex items-center justify-center gap-3 relative overflow-hidden group shadow-xl"
               >
-                {loading ? 'Processing...' : (
+                {loading ? 'অর্ডার পাঠানো হচ্ছে…' : (
                   <>
-                    Confirm Order
+                    অর্ডার কনফার্ম করুন
                     <motion.div
                       animate={{ x: [0, 5, 0] }}
                       transition={{ repeat: Infinity, duration: 1.5 }}
