@@ -1,6 +1,7 @@
 import { 
   collection, 
   getDocs, 
+  getDocsFromServer,
   addDoc, 
   updateDoc, 
   deleteDoc, 
@@ -54,6 +55,10 @@ function handleFirestoreError(error: unknown, operationType: OperationType, path
   console.error('Firestore Error: ', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
 }
+
+/** Whether the order list last returned by getOrders() is live, or an older saved copy. */
+let ordersStatus = { stale: false, savedAt: 0 };
+export function getOrdersStatus() { return ordersStatus; }
 
 function checkFirestoreDisabled() {
   const v = Number(safeGetItem('firestoreDisabled'));
@@ -211,19 +216,20 @@ export const adminService = {
 
   // Orders
   async getOrders() {
-    if (checkFirestoreDisabled()) {
-        const cached = safeGetItem('orders');
-        return cached ? JSON.parse(cached) : [];
-    }
+    // Orders are always asked for live, and an old copy is never passed off as the current list.
     const path = 'orders';
     try {
       const q = query(collection(db, path), orderBy('createdAt', 'desc'));
-      const snapshot = await getDocs(q);
+      const snapshot = await getDocsFromServer(q); // plain getDocs can quietly return an empty offline list
       const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       safeSetItem('orders', JSON.stringify(data));
+      safeSetItem('ordersSavedAt', String(Date.now()));
+      ordersStatus = { stale: false, savedAt: Date.now() };
       return data;
     } catch (e) {
-      handleFirestoreError(e, OperationType.LIST, path);
+      ordersStatus = { stale: true, savedAt: Number(safeGetItem('ordersSavedAt')) || 0 };
+      try { handleFirestoreError(e, OperationType.LIST, path); } catch { /* logged above; show the saved copy with a warning */ }
+      try { return JSON.parse(safeGetItem('orders') || '[]'); } catch { return []; }
     }
   },
 
