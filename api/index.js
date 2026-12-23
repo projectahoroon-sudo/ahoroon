@@ -30,6 +30,7 @@ var static_images_default = ["press-lAmAzYN3aE9EMoOhEFyX-1rg4acq1smn.webp", "pro
 
 // server/catalog.ts
 var STATIC = new Set(static_images_default);
+var SITE = "https://www.ahoroon.com";
 var COLS = /* @__PURE__ */ new Set(["products", "producers", "press", "sliders", "settings"]);
 var IMG_FIELDS = {
   products: ["image", "images"],
@@ -67,8 +68,30 @@ function clean(col, id, data) {
   return out;
 }
 var memo = null;
-var MEMO_MS = 15 * 60 * 1e3;
+var MEMO_MS = 45 * 60 * 1e3;
 var inflight = null;
+async function savedSnapshot() {
+  try {
+    const r = await fetch(`${SITE}/catalog-snapshot.json`, { signal: AbortSignal.timeout(6e3) });
+    return r.ok ? await r.text() : null;
+  } catch {
+    return null;
+  }
+}
+var shared = null;
+async function getSharedCatalog() {
+  if (shared && Date.now() - shared.t < 10 * 60 * 1e3) return shared.data;
+  let body = null;
+  try {
+    const r = await fetch(`${SITE}/api/catalog`, { signal: AbortSignal.timeout(12e3) });
+    if (r.ok) body = await r.text();
+  } catch {
+  }
+  body = body || await savedSnapshot();
+  if (!body) throw new Error("catalog unavailable");
+  shared = { t: Date.now(), data: JSON.parse(body) };
+  return shared.data;
+}
 async function getCatalog(db) {
   if (!memo || Date.now() - memo.t > MEMO_MS) {
     if (!inflight) {
@@ -89,7 +112,10 @@ async function getCatalog(db) {
 async function buildCatalog(db) {
   const read = async (col) => {
     try {
-      const snap = await getDocs(collection(db, col));
+      const snap = await Promise.race([
+        getDocs(collection(db, col)),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("timed out")), 8e3))
+      ]);
       return snap.docs.map((d) => clean(col, d.id, d.data()));
     } catch (e) {
       console.error(`[catalog] ${col} failed:`, e.message);
@@ -122,7 +148,7 @@ function registerCatalogRoutes(app2, getDb) {
       if (!db) throw new Error("db not ready");
       await getCatalog(db);
       res.setHeader("Content-Type", "application/json; charset=utf-8");
-      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=900, stale-while-revalidate=86400, stale-if-error=86400");
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=2700, stale-while-revalidate=86400, stale-if-error=86400");
       res.status(200).send(memo.body);
     } catch (e) {
       console.error("[catalog] failed:", e.message);
@@ -130,6 +156,12 @@ function registerCatalogRoutes(app2, getDb) {
         res.setHeader("Content-Type", "application/json; charset=utf-8");
         res.setHeader("Cache-Control", "public, max-age=30, s-maxage=120");
         return res.status(200).send(memo.body);
+      }
+      const snapshot = await savedSnapshot();
+      if (snapshot) {
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.setHeader("Cache-Control", "public, max-age=60, s-maxage=600");
+        return res.status(200).send(snapshot);
       }
       res.setHeader("Cache-Control", "no-store");
       res.status(503).json({ error: "catalog unavailable" });
@@ -166,13 +198,13 @@ function registerCatalogRoutes(app2, getDb) {
 }
 
 // server/seo.ts
-var SITE = "https://www.ahoroon.com";
-var DEFAULT_IMAGE = `${SITE}/brand/og-default.jpg`;
+var SITE2 = "https://www.ahoroon.com";
+var DEFAULT_IMAGE = `${SITE2}/brand/og-default.jpg`;
 var esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var nfc = (s) => String(s || "").normalize("NFC");
 function absImage(img) {
   if (!img || img.startsWith("data:")) return DEFAULT_IMAGE;
-  return img.startsWith("http") ? img : `${SITE}${img.startsWith("/") ? "" : "/"}${img}`;
+  return img.startsWith("http") ? img : `${SITE2}${img.startsWith("/") ? "" : "/"}${img}`;
 }
 function packPrice(p) {
   const size = Number(p.size || p.moq || 1) || 1;
@@ -201,7 +233,7 @@ async function loadShell(req) {
   return html;
 }
 function inject(html, m) {
-  const url = `${SITE}${m.path}`;
+  const url = `${SITE2}${m.path}`;
   const image = absImage(m.image);
   const title = m.title.includes("\u0986\u09B9\u09B0\u09CB\u09A3") ? m.title : `${m.title} | \u0986\u09B9\u09B0\u09CB\u09A3`;
   const desc = m.description.replace(/\s+/g, " ").trim().slice(0, 300);
@@ -256,10 +288,8 @@ function registerSeoRoutes(app2, getDb) {
     }
   };
   app2.get("/product/:id", render(async (req) => {
-    const db = getDb();
-    if (!db) return null;
     const id = String(req.params.id);
-    const p = (await getCatalog(db)).products.find((x) => x.id === id);
+    const p = (await getSharedCatalog()).products.find((x) => x.id === id);
     if (!p) return null;
     const snap = { id };
     const real = Number(p.price) > 1;
@@ -281,7 +311,7 @@ function registerSeoRoutes(app2, getDb) {
         ...real ? {
           offers: {
             "@type": "Offer",
-            url: `${SITE}/product/${snap.id}`,
+            url: `${SITE2}/product/${snap.id}`,
             priceCurrency: "BDT",
             price: packPrice(p),
             availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
@@ -300,10 +330,8 @@ function registerSeoRoutes(app2, getDb) {
         path: "/category/all"
       };
     }
-    const db = getDb();
-    if (!db) return null;
     const want = nfc(id);
-    const c = (await getCatalog(db)).categories.find((x) => nfc(x.id) === want);
+    const c = (await getSharedCatalog()).categories.find((x) => nfc(x.id) === want);
     if (!c) return null;
     const snap = { id: c.id };
     return {
@@ -333,9 +361,8 @@ function registerSeoRoutes(app2, getDb) {
       { loc: "/privacy-policy", pri: "0.3", freq: "yearly" }
     ];
     try {
-      const db = getDb();
-      if (db) {
-        const { categories: cats, products: prods } = await getCatalog(db);
+      {
+        const { categories: cats, products: prods } = await getSharedCatalog();
         cats.forEach((c) => urls.push({ loc: `/category/${encodeURIComponent(nfc(c.id))}`, pri: "0.7", freq: "weekly" }));
         prods.forEach((p) => urls.push({ loc: `/product/${p.id}`, pri: "0.8", freq: "weekly" }));
       }
@@ -344,7 +371,7 @@ function registerSeoRoutes(app2, getDb) {
     }
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `  <url><loc>${esc(SITE + u.loc)}</loc><lastmod>${today}</lastmod><changefreq>${u.freq}</changefreq><priority>${u.pri}</priority></url>`).join("\n")}
+${urls.map((u) => `  <url><loc>${esc(SITE2 + u.loc)}</loc><lastmod>${today}</lastmod><changefreq>${u.freq}</changefreq><priority>${u.pri}</priority></url>`).join("\n")}
 </urlset>
 `;
     res.setHeader("Content-Type", "application/xml; charset=utf-8");
@@ -487,7 +514,44 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
     return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
   const processingOrders = /* @__PURE__ */ new Set();
-  async function dispatchOrderNotificationEmail(orderId, gmailToken) {
+  function withTimeout(p, ms) {
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error("database read timed out")), ms);
+      p.then((v) => {
+        clearTimeout(t);
+        resolve(v);
+      }, (e) => {
+        clearTimeout(t);
+        reject(e);
+      });
+    });
+  }
+  function cleanSubmittedOrder(o) {
+    const text = (v, max) => (typeof v === "string" ? v : "").slice(0, max);
+    const num = (v) => Number.isFinite(Number(v)) ? Number(v) : 0;
+    if (!o || typeof o !== "object" || !Array.isArray(o.items) || !o.items.length || o.items.length > 50) return null;
+    const c = o.customer || {};
+    if (!text(c.name, 200) || !text(c.phone, 30) || !text(c.address, 1e3)) return null;
+    return {
+      items: o.items.map((i) => ({
+        name: text(i?.name, 200),
+        price: num(i?.price),
+        cartQuantity: num(i?.cartQuantity) || 1,
+        unit: text(i?.unit, 40),
+        variant: text(i?.variant, 100)
+      })),
+      subtotal: num(o.subtotal),
+      deliveryCharge: num(o.deliveryCharge),
+      total: num(o.total),
+      deliveryArea: text(o.deliveryArea, 60),
+      notes: text(o.notes, 1e3),
+      paymentMethod: text(o.paymentMethod, 60) || "Cash on Delivery",
+      status: "pending",
+      // No customer e-mail here: unverified data must never decide who we send mail to.
+      customer: { name: text(c.name, 200), phone: text(c.phone, 30), address: text(c.address, 1e3) }
+    };
+  }
+  async function dispatchOrderNotificationEmail(orderId, gmailToken, submittedOrder) {
     if (!orderId || typeof orderId !== "string" || !orderId.trim() || orderId.length > 128) {
       return { status: 400, error: "Valid orderId is required" };
     }
@@ -503,18 +567,29 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
     try {
       console.log(`[ORDER_NOTIFICATION] Processing order: ${orderId}`);
       const orderRef = doc2(db, "orders", orderId);
-      const orderSnap = await getDoc2(orderRef);
-      if (!orderSnap.exists()) {
-        return { status: 404, error: `Order ${orderId} not found in database.` };
+      let orderData;
+      let readFailed = false;
+      try {
+        const orderSnap = await withTimeout(getDoc2(orderRef), 6e3);
+        if (!orderSnap.exists()) {
+          return { status: 404, error: `Order ${orderId} not found in database.` };
+        }
+        orderData = orderSnap.data();
+      } catch (readErr) {
+        const copy = cleanSubmittedOrder(submittedOrder);
+        if (!copy) throw readErr;
+        await withTimeout(updateDoc(orderRef, { updatedAt: serverTimestamp() }), 8e3);
+        console.warn(`[ORDER_NOTIFICATION] Database unreadable (${readErr?.message}); using the submitted copy of ${orderId}.`);
+        orderData = copy;
+        readFailed = true;
       }
-      const orderData = orderSnap.data();
       if (orderData.adminEmailSent) {
         console.log(`[DUPLICATE_PREVENTED] Email already dispatched previously for order ${orderId}.`);
         return { status: 200, success: true, message: "Duplicate notification ignored." };
       }
       let logoUrl = "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=200";
-      try {
-        const settingsSnap = await getDoc2(doc2(db, "settings", "general"));
+      if (!readFailed) try {
+        const settingsSnap = await withTimeout(getDoc2(doc2(db, "settings", "general")), 5e3);
         if (settingsSnap.exists()) {
           const settingsData = settingsSnap.data();
           if (settingsData && settingsData.logoUrl) {
@@ -981,7 +1056,7 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
           console.error("[SMTP_CUSTOMER_COPY_FAILED]", custErr);
         }
       }
-      await updateDoc(orderRef, { adminEmailSent: true });
+      await withTimeout(updateDoc(orderRef, { adminEmailSent: true }), 5e3).catch((e) => console.warn("[EMAIL_FLAG] could not mark the order as e-mailed:", e?.message));
       console.log(`[EMAIL_SUCCESS] Email sent successfully. MessageID: ${info.messageId}`);
       return { status: 200, success: true, emailSent: true, messageId: info.messageId };
     } catch (error) {
@@ -1017,10 +1092,10 @@ Return ONLY a JSON array of the 4 recommended product IDs.`;
     });
   }
   app2.post("/api/orders/notify", async (req, res) => {
-    const { orderId } = req.body || {};
+    const { orderId, order } = req.body || {};
     const authHeader = req.headers.authorization;
     const gmailToken = authHeader && authHeader.startsWith("Bearer ") ? authHeader.substring(7) : void 0;
-    const result = await dispatchOrderNotificationEmail(orderId, gmailToken);
+    const result = await dispatchOrderNotificationEmail(orderId, gmailToken, order);
     const { status = 200, ...body } = result;
     return res.status(status).json(body);
   });
