@@ -7,8 +7,18 @@
   The emerald / teal / green / slate / gray scales are re-mapped to the brand so
   every existing component picks up the new look without touching its logic.
 */
+/* Hind Siliguri's Bangla digit one is hard to read, so digits and the taka sign come from Noto Sans Bengali. */
+@font-face {
+  font-family: "BN Digits";
+  src: url("/fonts/bn-digits.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  size-adjust: 96%;
+  unicode-range: U+09E6-09EF, U+09F3;
+}
+
 @theme {
-  --font-sans: "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "BN Digits", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Anek Bangla", "Hind Siliguri", sans-serif;
   --font-serif: "Noto Serif Bengali", "Hind Siliguri", serif;
   --font-heritage: "Noto Serif Bengali", "Anek Bangla", serif;
