@@ -44,7 +44,7 @@ import {
 } from 'lucide-react';
 import { auth } from '../lib/firebase';
 import { signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from 'firebase/auth';
-import { adminService } from '../services/adminService';
+import { adminService, getOrdersStatus } from '../services/adminService';
 import { aiService } from '../services/aiService';
 import { Product, Category, AppUser, ManualInvoice } from '../types';
 import { cn } from '../lib/utils';
@@ -71,6 +71,7 @@ export default function Admin() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
+  const [ordersInfo, setOrdersInfo] = useState({ stale: false, savedAt: 0 });
   const [categories, setCategories] = useState<Category[]>([]);
   const [users, setUsers] = useState<AppUser[]>([]);
   const [siteLogo, setSiteLogo] = useState<string>(
@@ -146,7 +147,7 @@ export default function Admin() {
     const want = new Set(parts);
     const jobs: Promise<unknown>[] = [];
     if (want.has('products')) jobs.push(adminService.getProducts().then(p => setProducts(p || [])));
-    if (want.has('orders')) jobs.push(adminService.getOrders().then(o => setOrders(o || [])));
+    if (want.has('orders')) jobs.push(adminService.getOrders().then(o => { setOrders(o || []); setOrdersInfo(getOrdersStatus()); }));
     if (want.has('categories')) jobs.push(adminService.getCategories().then(c => setCategories(c || [])));
     if (want.has('users')) jobs.push(adminService.getUsers().then(u => setUsers(u || [])));
     if (want.has('invoices')) jobs.push(adminService.getManualInvoices().then(mi => setManualInvoices(mi || [])));
@@ -608,6 +609,18 @@ export default function Admin() {
               )}
             </div>
           </header>
+        )}
+
+        {ordersInfo.stale && (activeTab === 'dashboard' || activeTab === 'orders') && (
+          <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-900">
+            <div className="max-w-2xl">
+              <p className="text-base font-bold">এই মুহূর্তের নতুন অর্ডার এখানে দেখা যাচ্ছে না</p>
+              <p className="mt-1 text-sm leading-relaxed">
+                ডাটাবেস এখন পড়া যাচ্ছে না (সম্ভবত আজকের ফ্রি সীমা শেষ)। {ordersInfo.savedAt ? `নিচের তালিকাটি ${new Date(ordersInfo.savedAt).toLocaleString('bn-BD', { timeZone: 'Asia/Dhaka', dateStyle: 'medium', timeStyle: 'short' })}-এর।` : 'নিচের তালিকাটি পুরোনো বা খালি হতে পারে।'} নতুন অর্ডারের জন্য ইমেইল দেখুন। অর্ডার হারায়নি, দুপুর ২টার পর আবার দেখা যাবে।
+              </p>
+            </div>
+            <button onClick={() => loadData(['orders'])} className="rounded-xl bg-amber-900 px-4 py-2.5 text-sm font-bold text-white">আবার চেষ্টা করুন</button>
+          </div>
         )}
 
         {activeTab === 'dashboard' && (
