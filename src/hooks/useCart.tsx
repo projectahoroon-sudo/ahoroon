@@ -2,6 +2,7 @@ import { createContext, useContext, useState, ReactNode, useEffect } from 'react
 import { CartItem, Product } from '../types';
 import { trackPixel } from '../lib/metaPixel';
 import { gaEvent } from '../lib/analytics';
+import { storeService } from '../services/storeService';
 
 interface CartContextType {
   cart: CartItem[];
@@ -33,6 +34,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(CART_KEY, JSON.stringify(slim));
     } catch { /* storage full or blocked — bag still works for this visit */ }
   }, [cart]);
+
+  // A bag saved on an earlier visit may hold old prices: refresh them from the catalogue once.
+  useEffect(() => {
+    if (!cart.length) return;
+    storeService.getCatalog().then(({ products }) => {
+      const now = new Map(products.map(p => [p.id, p]));
+      setCart(prev => prev.map(i => {
+        const p = now.get(i.id);
+        return p && Number(p.price) > 0 && p.price !== i.price ? { ...i, price: p.price } : i;
+      }));
+    }).catch(() => { /* keep the saved prices */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const addToCart = (product: Product, quantity = 1, options?: { size?: string; color?: string }) => {
     const value = Math.round(Number(product.price) * quantity);
